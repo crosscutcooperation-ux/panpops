@@ -91,9 +91,9 @@ function contactPage() {
       <h1>We’d be glad<br>to hear from you.</h1>
       <p class="brand-lede">For questions about PanPops, products or an order, reach the PanVibes team using one of the contacts below.</p>
       <div class="contact-details">
-        <a class="contact-detail" href="mailto:info@panvibesexim.com">
+        <a class="contact-detail" href="mailto:info@panvibes.com">
           <span class="brand-label">EMAIL</span>
-          <strong>info@panvibesexim.com</strong>
+          <strong>info@panvibes.com</strong>
           <span>For general and product enquiries</span>
         </a>
         <a class="contact-detail" href="https://wa.me/919987587872" target="_blank" rel="noopener noreferrer">
