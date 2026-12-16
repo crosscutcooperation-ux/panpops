@@ -171,6 +171,7 @@ export function adminPage() {
         </form>
         <section class="coupon-admin"><h2>Coupon codes</h2><p>Create an offer, or choose Edit beside an existing code. Disable a code to stop new uses.</p>
         <form class="admin-settings" data-admin-coupon>
+          <label><input name="automatic" type="checkbox"> Universal offer — apply automatically, no code needed</label><p>One universal offer can be active. An entered coupon replaces this offer; discounts do not stack.</p>
           <label class="form-field"><span>Code</span><input name="code" required maxlength="40" pattern="[A-Za-z0-9_-]+" autocomplete="off" placeholder="WELCOME50"></label>
           <label class="form-field"><span>Offer</span><select name="kind"><option value="fixed">Amount off (₹)</option><option value="percent">Percentage off (%)</option><option value="free_shipping">Free delivery</option><option value="free_order">Free order, including delivery</option></select></label>
           <label class="form-field" data-coupon-value><span>Discount value</span><input name="value" type="number" step=".01" min=".01" max="1000000" required value="50"></label>

@@ -75,7 +75,7 @@ export function initCheckoutPage(root) {
       removeCoupon.hidden = !appliedCoupon
       renderReceipt(getCart(), quote)
       reviewedCart = null
-      couponMessage.textContent = appliedCoupon ? appliedCoupon + ' applied. You save ' + rupees(quote.discount_paise) + '.' : 'Coupon removed.'
+      couponMessage.textContent = appliedCoupon ? appliedCoupon + ' applied. You save ' + rupees(quote.discount_paise) + '.' : quote.automatic_offer ? 'Universal offer applied automatically.' : 'Coupon removed.'
     } catch (error) { couponMessage.textContent = error.message + (appliedCoupon ? ' ' + appliedCoupon + ' remains applied.' : '') }
     finally { couponBusy = false; applyCoupon.disabled = removeCoupon.disabled = submit.disabled = false }
   }
@@ -124,7 +124,8 @@ export function initCheckoutPage(root) {
     root.querySelector('[data-checkout-items]').innerHTML = visibleLines.map(line => '<li><span>' + (line.type === 'box' ? boxButton(line) : '') + line.quantity + ' × ' + nameOf(line) + '</span><strong>' + (quote ? money(lineSubtotal(line)) : '—') + '</strong></li>').join('')
     const done = !scanned || scanned.size === lines.length
     root.querySelector('[data-discount-row]').hidden = !quote?.discount_paise || !done
-    root.querySelector('[data-discount-label]').textContent = 'Coupon ' + (quote?.coupon_code || '')
+    if (quote?.automatic_offer) couponMessage.textContent = 'Universal offer applied automatically. No code needed.'
+    root.querySelector('[data-discount-label]').textContent = quote?.automatic_offer ? 'Universal offer' : 'Coupon ' + (quote?.coupon_code || '')
     root.querySelector('[data-checkout-discount]').textContent = quote ? '−' + rupees(quote.discount_paise || 0) : '—'
     const scannedAmount = quote ? Math.round(subtotal(visibleLines) * 100) : null
     root.querySelector('[data-checkout-subtotal]').textContent = quote ? rupees(scannedAmount) : '—'
@@ -333,7 +334,7 @@ export function initCheckoutPage(root) {
         '<li><span>' + line.quantity + ' × ' + nameOf(line) +
         (line.type === 'box' ? boxButton(line) + '<small>' + line.ids.length + ' pouches · custom mix</small>' : '') +
         '</span><strong>' + money(lineSubtotal(line)) + '</strong></li>'
-      ).join('') + '<li><span>Delivery</span><strong>' + rupees(quote.shipping_paise) + '</strong></li>' + (quote.discount_paise ? '<li><span>Coupon ' + quote.coupon_code + '</span><strong>−' + rupees(quote.discount_paise) + '</strong></li>' : '')
+      ).join('') + '<li><span>Delivery</span><strong>' + rupees(quote.shipping_paise) + '</strong></li>' + (quote.discount_paise ? '<li><span>' + (quote.automatic_offer ? 'Universal offer' : 'Coupon ' + quote.coupon_code) + '</span><strong>−' + rupees(quote.discount_paise) + '</strong></li>' : '')
       root.querySelector('[data-review-subtotal]').textContent = rupees(quote.total_paise)
       renderReceipt(lines, quote)
       reviewedCart = fingerprint(lines)

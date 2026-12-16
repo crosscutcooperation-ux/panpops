@@ -54,6 +54,9 @@ export function initAdminPage(root) {
   }
 
   function syncCouponFields() {
+    const automatic = couponForm.elements.automatic.checked
+    couponForm.elements.code.disabled = automatic
+    couponForm.elements.code.closest('label').hidden = automatic
     const kind = couponForm.elements.kind.value
     const hasValue = kind === 'percent' || kind === 'fixed'
     couponForm.querySelector('[data-coupon-value]').hidden = !hasValue
@@ -65,22 +68,23 @@ export function initAdminPage(root) {
   function renderCoupons(offers) {
     couponRows.replaceChildren(...offers.map(coupon => {
       const row = document.createElement('tr')
-      for (const text of [coupon.code, coupon.kind === 'fixed' ? money(coupon.value / 100) + ' off' : coupon.kind === 'percent' ? coupon.value / 100 + '% off' : coupon.kind === 'free_shipping' ? 'Free delivery' : 'Free order + delivery', money(coupon.min_subtotal_paise / 100), coupon.active ? 'Active' : 'Disabled']) {
+      for (const text of [coupon.code === 'UNIVERSAL_OFFER' ? 'Universal offer (automatic)' : coupon.code, coupon.kind === 'fixed' ? money(coupon.value / 100) + ' off' : coupon.kind === 'percent' ? coupon.value / 100 + '% off' : coupon.kind === 'free_shipping' ? 'Free delivery' : 'Free order + delivery', money(coupon.min_subtotal_paise / 100), coupon.active ? 'Active' : 'Disabled']) {
         const cell = document.createElement('td'); cell.textContent = text; row.append(cell)
       }
       const cell = document.createElement('td')
       const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'quiet-control'; edit.textContent = 'Edit'; edit.setAttribute('aria-label', 'Edit coupon ' + coupon.code)
       edit.addEventListener('click', () => {
         const fields = couponForm.elements
-        fields.code.value = coupon.code; fields.kind.value = coupon.kind
+        fields.automatic.checked = coupon.code === 'UNIVERSAL_OFFER'; fields.code.value = fields.automatic.checked ? '' : coupon.code; fields.kind.value = coupon.kind
         fields.value.value = coupon.value / 100; fields.minimum.value = coupon.min_subtotal_paise / 100
         fields.cap.value = coupon.max_discount_paise === 2000000000 ? '' : coupon.max_discount_paise / 100
-        fields.active.checked = coupon.active; syncCouponFields(); fields.code.focus()
+        fields.active.checked = coupon.active; syncCouponFields(); (fields.automatic.checked ? fields.kind : fields.code).focus()
       })
       cell.append(edit); row.append(cell); return row
     }))
   }
   couponForm.elements.kind.addEventListener('change', syncCouponFields)
+  couponForm.elements.automatic.addEventListener('change', syncCouponFields)
   couponForm.addEventListener('reset', () => { queueMicrotask(syncCouponFields) })
   couponForm.addEventListener('submit', async event => {
     event.preventDefault()
@@ -90,14 +94,14 @@ export function initAdminPage(root) {
     button.disabled = true
     try {
       const data = await jsonRequest('admin/coupons', {
-        code: fields.code.value.trim(), kind: fields.kind.value,
+        code: fields.automatic.checked ? 'UNIVERSAL_OFFER' : fields.code.value.trim(), kind: fields.kind.value,
         value: fields.value.disabled ? 0 : Math.round(Number(fields.value.value) * 100),
         min_subtotal_paise: Math.round(Number(fields.minimum.value) * 100),
         max_discount_paise: fields.cap.disabled || !fields.cap.value ? 2000000000 : Math.round(Number(fields.cap.value) * 100),
         active: fields.active.checked,
       }, { method: 'PUT', headers: headers() })
       renderCoupons(data.coupons)
-      result.textContent = fields.code.value.trim().toUpperCase() + ' saved.'
+      result.textContent = (fields.automatic.checked ? 'Universal offer' : fields.code.value.trim().toUpperCase()) + ' saved.'
     } catch (error) { result.textContent = error.message }
     finally { button.disabled = false }
   })

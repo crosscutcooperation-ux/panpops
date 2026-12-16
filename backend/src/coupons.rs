@@ -92,3 +92,41 @@ pub fn discount(db: &Connection, code: &str, subtotal: i64) -> ApiResult<(i64, b
         kind == "free_shipping" || kind == "free_order",
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn universal_offer_is_automatic_eligible_and_does_not_stack() {
+        let db = Connection::open_in_memory().unwrap();
+        store::initialize(&db).unwrap();
+        let items = [store::Item {
+            id: "chataka".into(),
+            quantity: 1,
+        }];
+        db.execute("INSERT INTO coupons(code,percent_basis_points,min_subtotal_paise,max_discount_paise,active,discount_kind,discount_value) VALUES('UNIVERSAL_OFFER',10000,0,2000000000,1,'fixed',5000)", []).unwrap();
+        let quote = store::quote(&db, &items).unwrap();
+        assert!(quote.automatic_offer);
+        assert_eq!(quote.coupon_code, "");
+        assert_eq!(quote.discount_paise, 5000);
+        let manual = store::quote_with_coupon(&db, &items, "CRUNCH15").unwrap();
+        assert!(!manual.automatic_offer);
+        assert_eq!(manual.discount_paise, 2700);
+        db.execute(
+            "UPDATE coupons SET min_subtotal_paise=20000 WHERE code='UNIVERSAL_OFFER'",
+            [],
+        )
+        .unwrap();
+        let small = store::quote(&db, &items).unwrap();
+        assert!(!small.automatic_offer);
+        assert_eq!(small.discount_paise, 0);
+        db.execute("UPDATE coupons SET min_subtotal_paise=0,discount_kind='free_order' WHERE code='UNIVERSAL_OFFER'", []).unwrap();
+        assert_eq!(store::quote(&db, &items).unwrap().total_paise, 0);
+        db.execute(
+            "UPDATE coupons SET active=0 WHERE code='UNIVERSAL_OFFER'",
+            [],
+        )
+        .unwrap();
+        assert_eq!(store::quote(&db, &items).unwrap().discount_paise, 0);
+    }
+}

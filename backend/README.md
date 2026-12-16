@@ -119,3 +119,12 @@ max_discount_paise, active}`. Kinds are `fixed`, `percent`, `free_shipping`,
 and 0 for the two free offers. Maximum discount uses paise; 2000000000 is the
 admin form's uncapped limit. Changes apply when checkout is reviewed and are
 rechecked when the order is placed.
+
+Select **Universal offer** in the coupon editor to apply an offer automatically
+without customer input. It shares the same offer types, minimum subtotal, cap
+and Active setting. There is one universal offer slot; editing it replaces its
+previous settings. It is saved under the reserved `UNIVERSAL_OFFER` code.
+Checkout uses it only when no explicit coupon is applied and the minimum spend
+is met. A typed coupon replaces it rather than stacking with it. Automatic
+quotes return `automatic_offer: true` and an empty `coupon_code` so order creation
+rechecks the universal offer against the current admin settings.

@@ -41,6 +41,7 @@ pub struct Quote {
     pub subtotal_paise: i64,
     pub discount_paise: i64,
     pub coupon_code: String,
+    pub automatic_offer: bool,
     pub shipping_paise: i64,
     pub total_paise: i64,
     pub currency: &'static str,
@@ -263,7 +264,11 @@ pub fn quote_with_coupon(conn: &Connection, items: &[Item], code: &str) -> ApiRe
     {
         return Err(AppError::bad("Enter a valid coupon code."));
     }
-    let (discount, free_delivery) = if coupon_code.is_empty() {
+    let automatic_offer = coupon_code.is_empty() && conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM coupons WHERE code='UNIVERSAL_OFFER' AND active=1 AND min_subtotal_paise<=?1)", [subtotal], |r| r.get::<_,bool>(0))?;
+    let (discount, free_delivery) = if automatic_offer {
+        crate::coupons::discount(conn, "UNIVERSAL_OFFER", subtotal)?
+    } else if coupon_code.is_empty() {
         (0, false)
     } else {
         crate::coupons::discount(conn, &coupon_code, subtotal)?
@@ -287,6 +292,7 @@ pub fn quote_with_coupon(conn: &Connection, items: &[Item], code: &str) -> ApiRe
         subtotal_paise: subtotal,
         discount_paise: discount,
         coupon_code,
+        automatic_offer,
         shipping_paise: shipping,
         total_paise: total,
         currency: "INR",

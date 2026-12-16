@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-12-16
+
+### Added
+- A universal offer option in admin that applies automatically at checkout without a coupon code, with minimum spend, discount cap and enable/disable controls.
+- Explicit coupons replace the universal offer, preventing stacked discounts.
+
 ## 0.4.0 — 2026-12-16
 
 ### Added
