@@ -6,7 +6,7 @@ export function prepareTextFields(form) {
 
 export function validateTextFields(form) {
   for (const input of form.querySelectorAll('input[required]')) {
-    if (['checkbox', 'password'].includes(input.type)) continue
+    if (input.name === 'password' || ['checkbox', 'password'].includes(input.type)) continue
     input.value = input.value.trim()
     input.setCustomValidity(input.value ? '' : 'Please enter a value.')
   }

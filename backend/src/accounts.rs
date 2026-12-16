@@ -10,6 +10,7 @@ pub fn initialize(db: &Connection) -> rusqlite::Result<()> {
       CREATE TABLE IF NOT EXISTS fulfilment(order_id TEXT PRIMARY KEY REFERENCES orders(id),status TEXT NOT NULL DEFAULT 'received',tracking TEXT NOT NULL DEFAULT '',version INTEGER NOT NULL DEFAULT 1);
       CREATE TABLE IF NOT EXISTS order_events(id INTEGER PRIMARY KEY,order_id TEXT NOT NULL REFERENCES orders(id),status TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
       CREATE TABLE IF NOT EXISTS email_verifications(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL UNIQUE REFERENCES users(id),expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL);")?;
+    crate::otp::initialize(db)?;
     let columns = db
         .prepare("PRAGMA table_info(users)")?
         .query_map([], |r| r.get::<_, String>(1))?
@@ -145,10 +146,11 @@ async fn authenticate(
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
+    let creating = register && existing.is_none();
     let password = body.password;
     let stored = existing.as_ref().map(|(_, hash)| hash.clone());
     let result = tokio::task::spawn_blocking(move || {
-        if register {
+        if creating {
             let salt = SaltString::encode_b64(Uuid::new_v4().as_bytes()).map_err(|_| ())?;
             Argon2::default()
                 .hash_password(password.as_bytes(), &salt)
@@ -174,12 +176,7 @@ async fn authenticate(
     .map_err(|_| AppError::bad("Email or password is incorrect."))?;
     let mut db = state.connection()?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let id = if register {
-        if existing.is_some() {
-            return Err(AppError::bad(
-                "Unable to create this account. Try signing in.",
-            ));
-        }
+    let id = if creating {
         let id = Uuid::new_v4().to_string();
         if state.config.mail.is_none() {
             return Err(AppError::unavailable(
@@ -201,13 +198,29 @@ async fn authenticate(
         tx.query_row("SELECT email_verified FROM users WHERE id=?1", [&id], |r| {
             r.get(0)
         })?;
+    if register && verified {
+        return Err(AppError::bad("This account already exists. Please log in."));
+    }
+    tx.execute("DELETE FROM auth_attempts WHERE email=?1", [&email])?;
     if !verified {
-        queue_verification(&state, &tx, &id, &email)?;
+        let challenge = crate::otp::queue(&state, &tx, &id, &email, false)?;
         tx.commit()?;
-        return Ok(([(header::CACHE_CONTROL,"no-store")],Json(json!({"verification_required":true,"message":"Check your email for a confirmation link. Confirm your address, then return here to log in."}))).into_response());
+        return Ok(([(header::CACHE_CONTROL,"no-store")],Json(json!({"verification_required":true,"challenge":challenge,"email":email,"message":"Enter the six-digit OTP sent to your email. It expires in 10 minutes."}))).into_response());
     }
     tx.commit()?;
-    db.execute("DELETE FROM auth_attempts WHERE email=?1", [&email])?;
+    session(&state, &db, &headers, &id)
+}
+
+pub(crate) fn session(
+    state: &AppState,
+    db: &Connection,
+    headers: &HeaderMap,
+    id: &str,
+) -> ApiResult<Response> {
+    db.execute(
+        "DELETE FROM auth_attempts WHERE email=(SELECT email FROM users WHERE id=?1)",
+        [id],
+    )?;
     db.execute("DELETE FROM sessions WHERE expires<=?1", [now()])?;
     let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
     db.execute(
@@ -240,50 +253,6 @@ async fn authenticate(
         Json(json!({"ok":true})),
     )
         .into_response())
-}
-
-fn queue_verification(state: &AppState, db: &Connection, id: &str, email: &str) -> ApiResult<()> {
-    if state.config.mail.is_none() {
-        return Err(AppError::unavailable(
-            "Email verification is unavailable. Please try again shortly.",
-        ));
-    }
-    let origin = state
-        .config
-        .frontend_origin
-        .as_deref()
-        .ok_or_else(|| AppError::unavailable("The storefront address is not configured."))?;
-    let recent: bool = db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM email_verifications WHERE user_id=?1 AND created_at>?2)",
-        params![id, now() - 60],
-        |r| r.get(0),
-    )?;
-    if recent {
-        return Ok(());
-    }
-    // Retire previous links and any unsent verification mail before replacing them.
-    db.execute("DELETE FROM email_outbox WHERE kind='verification' AND dedupe_key IN(SELECT 'verify:'||token_hash FROM email_verifications WHERE user_id=?1)",[id])?;
-    db.execute("DELETE FROM email_verifications WHERE user_id=?1", [id])?;
-    let token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
-    let hash = digest(&token);
-    let expires = now() + 1800;
-    db.execute("INSERT INTO email_verifications(token_hash,user_id,expires_at,created_at) VALUES(?1,?2,?3,?4)",params![hash,id,expires,now()])?;
-    let body = format!(
-        "Confirm your PanPops email address\n\nOpen this link, then choose Confirm email:\n{}/login/#verify={token}\n\nThis single-use link expires in 30 minutes. After confirming, log in with your password.\n\nIf you did not request an account, ignore this email.\n\nPanPops team",
-        origin.trim_end_matches('/')
-    );
-    mail::queue(
-        db,
-        mail::Draft {
-            key: &format!("verify:{hash}"),
-            kind: "verification",
-            order: None,
-            to: email,
-            subject: "Confirm your PanPops email address",
-            body: &body,
-            expires: Some(expires),
-        },
-    )
 }
 
 #[derive(Deserialize)]
@@ -508,40 +477,50 @@ mod tests {
             .unwrap(),
         )
     }
-    async fn verify_and_login(router: &Router, state: &AppState, credentials: Value) -> String {
-        let token = {
-            let db = state.connection().unwrap();
-            let body:String=db.query_row("SELECT body FROM email_outbox WHERE kind='verification' ORDER BY id DESC LIMIT 1",[],|r|r.get(0)).unwrap();
-            body.split("#verify=")
-                .nth(1)
-                .unwrap()
-                .split_whitespace()
-                .next()
-                .unwrap()
-                .to_string()
-        };
-        assert_eq!(
-            call(
-                router,
-                "/api/account/verify-email",
-                "POST",
-                json!({"token":token}),
-                "",
-                false
+    fn latest_otp(state: &AppState) -> (String, String) {
+        let db = state.connection().unwrap();
+        let body:String=db.query_row("SELECT body FROM email_outbox WHERE kind='verification_otp' ORDER BY id DESC LIMIT 1",[],|r|r.get(0)).unwrap();
+        let code = body
+            .split("OTP: ")
+            .nth(1)
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_string();
+        let challenge = db
+            .query_row(
+                "SELECT challenge FROM email_otps ORDER BY created_at DESC LIMIT 1",
+                [],
+                |r| r.get(0),
             )
-            .await
-            .0,
-            StatusCode::OK
-        );
+            .unwrap();
+        (challenge, code)
+    }
+    async fn verify_and_login(router: &Router, state: &AppState, credentials: Value) -> String {
+        let (challenge, code) = latest_otp(state);
+        let (status, _, cookie) = call(
+            router,
+            "/api/account/verify-otp",
+            "POST",
+            json!({"challenge":challenge,"code":code}),
+            "",
+            false,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(cookie.contains("HttpOnly"));
         call(router, "/api/account/login", "POST", credentials, "", false)
             .await
             .2
     }
     #[tokio::test]
-    async fn email_confirmation_is_required_single_use_and_expires() {
-        let state = state();
+    async fn otp_verifies_once_expires_limits_attempts_and_resends() {
+        let mut config = state().config.clone();
+        config.frontend_origin = Some("https://panvibesonline.com".into());
+        let state = Arc::new(AppState::new(config).unwrap());
         let router = app(state.clone());
-        let credentials = json!({"email":"verify@example.com","name":"Verify Shopper","password":"a-long-test-password","over14":true});
+        let credentials = json!({"email":"verify@example.com","name":"Verify Shopper","password":"  a-long-test-password  ","over14":true});
         let (status, data, cookie) = call(
             &router,
             "/api/account/register",
@@ -554,52 +533,79 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(data["verification_required"], true);
         assert!(cookie.is_empty());
-        let (_, login, cookie) = call(
-            &router,
-            "/api/account/login",
-            "POST",
-            credentials.clone(),
-            "",
-            false,
-        )
-        .await;
-        assert_eq!(login["verification_required"], true);
-        assert!(cookie.is_empty());
-        let token = {
-            let db = state.connection().unwrap();
-            assert_eq!(
-                db.query_row("SELECT COUNT(*) FROM email_outbox", [], |r| r
-                    .get::<_, i64>(0))
-                    .unwrap(),
-                1
-            );
-            let body: String = db
-                .query_row("SELECT body FROM email_outbox", [], |r| r.get(0))
-                .unwrap();
-            let token = body
-                .split("#verify=")
-                .nth(1)
-                .unwrap()
-                .split_whitespace()
-                .next()
-                .unwrap()
-                .to_string();
-            let stored: String = db
-                .query_row("SELECT token_hash FROM email_verifications", [], |r| {
-                    r.get(0)
-                })
-                .unwrap();
-            assert_ne!(stored, token);
-            db.execute("UPDATE email_verifications SET expires_at=0", [])
-                .unwrap();
-            token
-        };
+        let (challenge, code) = latest_otp(&state);
+        assert_eq!(data["challenge"], challenge);
+        assert_eq!(code.len(), 6);
         assert_eq!(
             call(
                 &router,
-                "/api/account/verify-email",
+                "/api/account/login",
                 "POST",
-                json!({"token":token}),
+                credentials.clone(),
+                "",
+                false
+            )
+            .await
+            .1["challenge"],
+            challenge
+        );
+        // Repeating registration for an unverified account with its correct password resumes OTP.
+        assert_eq!(
+            call(
+                &router,
+                "/api/account/register",
+                "POST",
+                credentials.clone(),
+                "",
+                false
+            )
+            .await
+            .0,
+            StatusCode::OK
+        );
+        let mut wrong = credentials.clone();
+        wrong["password"] = json!("a-long-test-password");
+        assert_eq!(
+            call(&router, "/api/account/login", "POST", wrong, "", false)
+                .await
+                .0,
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            call(
+                &router,
+                "/api/account/resend-otp",
+                "POST",
+                json!({"challenge":challenge}),
+                "",
+                false
+            )
+            .await
+            .0,
+            StatusCode::TOO_MANY_REQUESTS
+        );
+        let bad = if code == "000000" { "000001" } else { "000000" };
+        for _ in 0..5 {
+            assert_eq!(
+                call(
+                    &router,
+                    "/api/account/verify-otp",
+                    "POST",
+                    json!({"challenge":challenge,"code":bad}),
+                    "",
+                    false
+                )
+                .await
+                .0,
+                StatusCode::BAD_REQUEST
+            );
+        }
+        assert_eq!(
+            call(
+                &router,
+                "/api/account/verify-otp",
+                "POST",
+                json!({"challenge":challenge,"code":code}),
                 "",
                 false
             )
@@ -607,22 +613,82 @@ mod tests {
             .0,
             StatusCode::BAD_REQUEST
         );
-        state
-            .connection()
-            .unwrap()
-            .execute(
-                "UPDATE email_verifications SET expires_at=?1",
-                [now() + 1800],
+        {
+            state
+                .connection()
+                .unwrap()
+                .execute("UPDATE email_otps SET created_at=?1", [now() - 61])
+                .unwrap();
+        }
+        let (_, resent, _) = call(
+            &router,
+            "/api/account/resend-otp",
+            "POST",
+            json!({"challenge":challenge}),
+            "",
+            false,
+        )
+        .await;
+        assert_ne!(resent["challenge"], challenge);
+        let (next, code) = latest_otp(&state);
+        assert_eq!(
+            call(
+                &router,
+                "/api/account/verify-otp",
+                "POST",
+                json!({"challenge":challenge,"code":code}),
+                "",
+                false
             )
-            .unwrap();
-        let cookie = verify_and_login(&router, &state, credentials).await;
+            .await
+            .0,
+            StatusCode::BAD_REQUEST
+        );
+        {
+            state
+                .connection()
+                .unwrap()
+                .execute("UPDATE email_otps SET expires_at=0", [])
+                .unwrap();
+        }
+        assert_eq!(
+            call(
+                &router,
+                "/api/account/verify-otp",
+                "POST",
+                json!({"challenge":next,"code":code}),
+                "",
+                false
+            )
+            .await
+            .0,
+            StatusCode::BAD_REQUEST
+        );
+        {
+            state
+                .connection()
+                .unwrap()
+                .execute("UPDATE email_otps SET expires_at=?1", [now() + 600])
+                .unwrap();
+        }
+        let (status, _, cookie) = call(
+            &router,
+            "/api/account/verify-otp",
+            "POST",
+            json!({"challenge":next,"code":code}),
+            "",
+            true,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(cookie.contains("Secure"));
         assert!(cookie.contains("HttpOnly"));
         assert_eq!(
             call(
                 &router,
-                "/api/account/verify-email",
+                "/api/account/verify-otp",
                 "POST",
-                json!({"token":token}),
+                json!({"challenge":next,"code":code}),
                 "",
                 false
             )
@@ -635,6 +701,28 @@ mod tests {
                 .await
                 .0,
             StatusCode::OK
+        );
+        assert!(
+            !call(
+                &router,
+                "/api/account/login",
+                "POST",
+                credentials,
+                "",
+                false
+            )
+            .await
+            .2
+            .is_empty()
+        );
+        assert_eq!(
+            state
+                .connection()
+                .unwrap()
+                .query_row("SELECT COUNT(*) FROM email_otps", [], |r| r
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
         );
     }
     #[tokio::test]

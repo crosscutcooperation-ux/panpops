@@ -131,7 +131,7 @@ export function accountPage(mode) {
       <div class="account-card">
 
         <h1>${register ? 'Register' : 'Login'}</h1>
-        <p class="form-intro">${register ? 'Create your account, then confirm your email to follow your orders.' : 'Sign in to view your orders and delivery updates. Confirm your email before your first login.'}</p>
+        <p class="form-intro">${register ? 'Create your account, then enter the email OTP to sign in.' : 'Sign in to view your orders and delivery updates. New accounts verify their email with an OTP.'}</p>
         <div data-email-confirmation hidden><p>Confirm this email address for your PanPops account.</p><button class="commerce-button" type="button">Confirm email</button></div>
         <form method="post" data-account-form="${mode}">
           ${register ? billingField('Full name', 'fullName', 'required maxlength="100" autocomplete="off"') : ''}
@@ -141,6 +141,13 @@ export function accountPage(mode) {
           </label>
           ${ageControl()}
           <button class="commerce-button" type="submit">${register ? 'Create account' : 'Login'}</button>
+        </form>
+        <form data-otp-form hidden>
+          <h2>Verify your email</h2><p data-otp-email></p>
+          <label class="form-field"><span>Six-digit OTP</span><input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required aria-describedby="otp-help"></label>
+          <p id="otp-help">Use the code in your latest email. It expires in 10 minutes.</p>
+          <button class="commerce-button" type="submit">Verify & sign in</button>
+          <div class="admin-toolbar"><button class="quiet-control" type="button" data-resend-otp>Resend OTP</button><button class="quiet-control" type="button" data-change-email>Back to login / registration</button></div>
         </form>
         <p class="form-message" data-account-message role="status"></p>
         <p class="account-switch">${register ? 'Already have an account?' : 'New to PanPops?'} <a href="${register ? '/login/' : '/register/'}" data-account-switch>${register ? 'Login' : 'Create an account'}</a></p>

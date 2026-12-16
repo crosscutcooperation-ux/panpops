@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — 2026-12-16
+
+### Changed
+- Replaced new account confirmation links with six-digit email OTPs and immediate sign-in after verification.
+- Added OTP expiry, attempt limits, resend cooldown and a resumable verification screen.
+- Pending accounts can resume registration with their existing password.
+
+### Fixed
+- Preserved the exact password when using Show password.
+
 ## 0.4.1 — 2026-12-16
 
 ### Added

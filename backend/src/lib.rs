@@ -2,6 +2,7 @@ pub mod accounts;
 pub mod coupons;
 pub mod fulfilment;
 pub mod mail;
+pub mod otp;
 pub mod payments;
 pub mod store;
 
@@ -181,6 +182,8 @@ pub fn app(state: Arc<AppState>) -> Router {
         .route("/api/account/register", post(accounts::register))
         .route("/api/account/login", post(accounts::login))
         .route("/api/account/verify-email", post(accounts::verify_email))
+        .route("/api/account/verify-otp", post(otp::verify))
+        .route("/api/account/resend-otp", post(otp::resend))
         .route("/api/account/logout", post(accounts::logout))
         .route("/api/account/me", get(accounts::me))
         .route("/api/account/orders", get(accounts::orders))

@@ -128,3 +128,19 @@ Checkout uses it only when no explicit coupon is applied and the minimum spend
 is met. A typed coupon replaces it rather than stacking with it. Automatic
 quotes return `automatic_offer: true` and an empty `coupon_code` so order creation
 rechecks the universal offer against the current admin settings.
+
+
+### Account verification by email OTP
+
+Registration and login for an unverified account return `verification_required`,
+`challenge`, and `email`. Show the OTP form and POST `{challenge, code}` to
+`/api/account/verify-otp`. Successful verification sets the normal HttpOnly session
+cookie immediately. POST `{challenge}` to `/api/account/resend-otp` to replace the
+code after a 60-second cooldown. OTPs expire after ten minutes, accept five guesses,
+and are consumed once. Codes are stored as an HMAC bound to the random challenge;
+the key comes from the existing server admin secret. Rotating that secret invalidates
+pending codes. Mail bodies are removed after delivery or expiry.
+
+The existing verification-link endpoint is retained for emails sent before this
+release; new requests exclusively issue OTPs. Pending registrations can resume with
+their existing password. Verified accounts continue using email and password.
