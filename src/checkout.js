@@ -58,9 +58,10 @@ export function initCheckoutPage(root) {
   const paymentMethod = () => form.elements.paymentMethod.value
   function updatePaymentChoice() {
     const cod = paymentMethod() === 'cod'
-    place.textContent = backendEnabled ? (cod ? 'Place cash on delivery order' : 'Pay with Razorpay') : 'Complete preview'
-    root.querySelector('[data-payment-note]').textContent = !backendEnabled ? 'This preview collects no payment.' : cod ? 'Pay the total shown when your order is delivered.' : 'Payment opens securely through Razorpay.'
-    place.disabled = backendEnabled && !cod && !gatewayReady
+    const free = reviewedQuote?.total_paise === 0
+    place.textContent = backendEnabled ? (free ? 'Place free order' : cod ? 'Place cash on delivery order' : 'Pay with Razorpay') : 'Complete preview'
+    root.querySelector('[data-payment-note]').textContent = !backendEnabled ? 'This preview collects no payment.' : free ? 'Your coupon covers the order and delivery. No payment is required.' : cod ? 'Pay the total shown when your order is delivered.' : 'Payment opens securely through Razorpay.'
+    place.disabled = backendEnabled && !free && !cod && !gatewayReady
   }
   form.querySelectorAll('[name=paymentMethod]').forEach(input => input.addEventListener('change', updatePaymentChoice))
   async function setCoupon(code) {
@@ -220,10 +221,11 @@ export function initCheckoutPage(root) {
     complete.hidden = false
     if (backendEnabled) {
       const cod = method === 'cod'
-      complete.querySelector('h2').textContent = cod ? 'Order placed' : 'Payment confirmed'
-      complete.querySelector('p:not(.commerce-kicker)').textContent = (cod ? 'Your cash on delivery order is confirmed. Pay ' + rupees(reviewedQuote.total_paise) + ' when it arrives. ' : 'Your payment is recorded. ') + 'Order reference ' + orderId + '. A confirmation will be emailed to you.'
+      const free = reviewedQuote.total_paise === 0
+      complete.querySelector('h2').textContent = free || cod ? 'Order placed' : 'Payment confirmed'
+      complete.querySelector('p:not(.commerce-kicker)').textContent = (free ? 'Your order is confirmed. No payment is required. ' : cod ? 'Your cash on delivery order is confirmed. Pay ' + rupees(reviewedQuote.total_paise) + ' when it arrives. ' : 'Your payment is recorded. ') + 'Order reference ' + orderId + '. A confirmation will be emailed to you.'
       complete.querySelector('.commerce-kicker').textContent = 'PANPOPS ORDER'
-      status.textContent = cod ? 'Cash on delivery order placed.' : 'Payment confirmed.'
+      status.textContent = free ? 'Free order confirmed.' : cod ? 'Cash on delivery order placed.' : 'Payment confirmed.'
     } else status.textContent = 'Preview complete.'
     complete.querySelector('h2').tabIndex = -1
     complete.querySelector('h2').focus({ preventScroll: true })
@@ -245,8 +247,9 @@ export function initCheckoutPage(root) {
       return
     }
     const cod = paymentMethod() === 'cod'
-    if (!cod && !gatewayReady) throw new Error('Payment setup is required on the server.')
-    if (!cod) await loadRazorpay()
+    const free = reviewedQuote.total_paise === 0
+    if (!free && !cod && !gatewayReady) throw new Error('Payment setup is required on the server.')
+    if (!free && !cod) await loadRazorpay()
     const customer = Object.fromEntries(new FormData(form))
     const payload = {
       items: orderItems(getCart()),
@@ -267,6 +270,7 @@ export function initCheckoutPage(root) {
     }
     const order = await jsonRequest('orders', payload, { headers: { 'X-Idempotency-Key': paymentAttempt.key } })
     paymentAttempt.order = order
+    if (order.amount_paise === 0 && order.status === 'paid') { finish(order.id); return }
     if (order.payment_method === 'cod') { finish(order.id, 'cod'); return }
     if (order.status === 'paid') { finish(order.id); return }
 
@@ -334,7 +338,7 @@ export function initCheckoutPage(root) {
       renderReceipt(lines, quote)
       reviewedCart = fingerprint(lines)
       reviewedLines = lines
-      reviewMessage.textContent = backendEnabled && !gatewayReady && paymentMethod() !== 'cod' ? 'Online payment is unavailable. Cash on delivery is available.' : ''
+      reviewMessage.textContent = backendEnabled && quote.total_paise > 0 && !gatewayReady && paymentMethod() !== 'cod' ? 'Online payment is unavailable. Cash on delivery is available.' : ''
       updatePaymentChoice()
       details.hidden = true
       review.hidden = false

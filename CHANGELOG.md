@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-16
+
+### Added
+- Admin coupon creation, editing and disabling, with fixed discounts, percentages, free delivery and free orders.
+- Minimum order values and optional discount caps. Free orders bypass Razorpay and queue confirmation emails.
+
 ## 0.3.1 — 2026-11-25
 
 ### Fixed

@@ -10,7 +10,7 @@ export function renderOrder(order, admin = false, save) {
   card.querySelector('strong').textContent = money(order.amount_paise / 100)
   card.querySelector('.order-items').textContent = itemsText(order)
   const cod = order.payment_method === 'cod'
-  card.querySelector('.order-payment').textContent = (cod ? 'Cash on delivery' : 'Razorpay / online') + ' · ' + (order.status === 'paid' ? (cod ? 'Payment collected' : 'Paid') : order.status === 'cod_pending' ? 'Payment due on delivery' : order.status.replaceAll('_', ' ')) + ' · ' + order.created_at + ' UTC'
+  card.querySelector('.order-payment').textContent = (order.amount_paise === 0 ? 'No payment required (coupon)' : cod ? 'Cash on delivery' : 'Razorpay / online') + ' · ' + (order.status === 'paid' ? (cod ? 'Payment collected' : 'Paid') : order.status === 'cod_pending' ? 'Payment due on delivery' : order.status.replaceAll('_', ' ')) + ' · ' + order.created_at + ' UTC'
   card.querySelector('.order-delivery').textContent = statuses[order.fulfilment_status] || order.fulfilment_status
   card.querySelector('.order-tracking').textContent = order.tracking ? 'Tracking: ' + order.tracking : ''
   for (const event of order.history || []) {

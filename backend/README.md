@@ -101,3 +101,21 @@ New and existing accounts must confirm their address before a session is issued.
 Emails use a durable SQLite outbox committed with the order/payment update. A worker retries delivery up to eight times with increasing delay; SMTP errors never roll back an accepted order. The unique outbox key suppresses duplicate queue entries for checkout retries and repeated webhooks. SMTP acceptance is recorded as sent; final inbox delivery is controlled by the mail provider. A process crash after SMTP acceptance but before the DB update can result in a duplicate email (at-least-once delivery). Message bodies are cleared after sending; expired verification tokens and messages are purged. Order email metadata follows the order retention policy. No email credentials or verification links are logged.
 
 Orders may include a `packages` array (`kind`, `ids`, `quantity`, and `capacity`). Four- and six-pouch boxes keep their packaging information in the saved order. The server validates that package contents exactly match the priced item quantities. Legacy clients may omit this array.
+
+### Admin coupon codes
+
+Unlock `/admin/` and use **Coupon codes** to save or edit a code. Offers support
+fixed rupee discounts, percentages, free delivery, or a free order including
+delivery. Set a minimum product subtotal, an optional discount cap, and the
+Active checkbox. Disable a code to stop new uses; existing order receipts retain
+their original totals. Percentage discounts apply to products; delivery is
+separate unless the offer grants free delivery. A zero-total order is confirmed
+without opening Razorpay and queues the normal order emails.
+
+`GET /api/admin/coupons` and `PUT /api/admin/coupons` require the admin Bearer
+token. PUT accepts `{code, kind, value, min_subtotal_paise,
+max_discount_paise, active}`. Kinds are `fixed`, `percent`, `free_shipping`,
+`free_order`. Value is paise for fixed, basis points for percent (5000 = 50%),
+and 0 for the two free offers. Maximum discount uses paise; 2000000000 is the
+admin form's uncapped limit. Changes apply when checkout is reviewed and are
+rechecked when the order is placed.

@@ -108,7 +108,9 @@ pub fn queue_order(db: &Connection, id: &str, admin: Option<&str>) -> ApiResult<
             ));
         }
     }
-    let payment = if method == "cod" {
+    let payment = if amount == 0 {
+        "No payment required — coupon covered the order"
+    } else if method == "cod" {
         "Cash on delivery — payment due when delivered"
     } else {
         "Paid online through Razorpay"

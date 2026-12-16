@@ -1,4 +1,5 @@
 pub mod accounts;
+pub mod coupons;
 pub mod fulfilment;
 pub mod mail;
 pub mod payments;
@@ -195,6 +196,7 @@ pub fn app(state: Arc<AppState>) -> Router {
             "/api/admin/settings",
             get(admin_settings).put(update_settings),
         )
+        .route("/api/admin/coupons", get(coupons::read).put(coupons::save))
         .route("/api/admin/orders", get(admin_orders))
         .route("/api/admin/orders/{id}", put(fulfilment::update))
         .fallback_service(
@@ -504,11 +506,6 @@ async fn create_order(
     Json(mut body): Json<OrderRequest>,
 ) -> ApiResult<Json<Value>> {
     accounts::same_origin(&state, &headers)?;
-    if body.payment_method.is_razorpay() && !state.config.payments_ready() {
-        return Err(AppError::unavailable(
-            "Razorpay is not configured on the server.",
-        ));
-    }
     if !body.over14 {
         return Err(AppError::bad(
             "Confirm that you are over 14 to place your own order.",
@@ -537,7 +534,10 @@ async fn create_order(
                     "This request reference belongs to different order details.",
                 ));
             }
-            if existing.payment_method == "razorpay" && existing.provider_id.is_none() {
+            if existing.payment_method == "razorpay"
+                && existing.provider_id.is_none()
+                && existing.status != "paid"
+            {
                 return Err(AppError::conflict(
                     "Order creation needs reconciliation. Check the dashboard using the original order reference.",
                 ));
@@ -551,8 +551,13 @@ async fn create_order(
             ));
         }
         amount = quote.total_paise;
-        if body.payment_method == PaymentMethod::Cod {
-            let recent: i64 = tx.query_row("SELECT COUNT(*) FROM orders WHERE payment_method='cod' AND created_at>datetime('now','-15 minutes') AND lower(json_extract(details,'$.customer.email'))=?1",[body.customer.email.to_lowercase()],|r|r.get(0))?;
+        if amount > 0 && body.payment_method.is_razorpay() && !state.config.payments_ready() {
+            return Err(AppError::unavailable(
+                "Razorpay is not configured on the server.",
+            ));
+        }
+        if body.payment_method == PaymentMethod::Cod || amount == 0 {
+            let recent: i64 = tx.query_row("SELECT COUNT(*) FROM orders WHERE (payment_method='cod' OR amount=0) AND created_at>datetime('now','-15 minutes') AND lower(json_extract(details,'$.customer.email'))=?1",[body.customer.email.to_lowercase()],|r|r.get(0))?;
             if recent >= 3 {
                 return Err(AppError { status: StatusCode::TOO_MANY_REQUESTS, message:"Several COD orders were recently placed with this email. Please wait 15 minutes before placing another.".into() });
             }
@@ -562,7 +567,7 @@ async fn create_order(
         saved_details["receipt"] = json!(quote);
         tx.execute(
             "INSERT INTO orders(id,idempotency_key,request_hash,access_token,amount,status,details,payment_method) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
-            params![id, key, request_hash, token, amount, if body.payment_method.is_razorpay() { "creating" } else { "cod_pending" }, saved_details.to_string(), body.payment_method.as_str()],
+            params![id, key, request_hash, token, amount, if amount == 0 { "paid" } else if body.payment_method.is_razorpay() { "creating" } else { "cod_pending" }, saved_details.to_string(), body.payment_method.as_str()],
         )?;
         if let Some(account) = accounts::user(&tx, &headers)? {
             if account["email"].as_str() != Some(&body.customer.email.to_lowercase()) {
@@ -575,7 +580,7 @@ async fn create_order(
                 params![id, account["id"].as_str()],
             )?;
         }
-        if body.payment_method == PaymentMethod::Cod {
+        if body.payment_method == PaymentMethod::Cod || amount == 0 {
             mail::queue_order(
                 &tx,
                 &id,
@@ -589,7 +594,7 @@ async fn create_order(
         tx.commit()?;
     }
 
-    if body.payment_method == PaymentMethod::Cod {
+    if body.payment_method == PaymentMethod::Cod || amount == 0 {
         let order = store::order_by_id(&*state.connection()?, &id)?
             .ok_or_else(|| AppError::unavailable("Could not read the created order."))?;
         return Ok(Json(order_response(&order, "")));
@@ -782,6 +787,127 @@ mod tests {
             razorpay_base: base,
             mail: None,
         }
+    }
+
+    #[tokio::test]
+    async fn admin_coupons_and_free_orders() {
+        let mut config = settings("http://127.0.0.1:1".into());
+        config.razorpay_key.clear();
+        config.razorpay_secret.clear();
+        let state = Arc::new(AppState::new(config).unwrap());
+        let router = app(state.clone());
+        let auth = [(
+            "authorization",
+            "Bearer a-test-admin-token-with-32-characters",
+        )];
+        let offer = json!({"code":" save50 ","kind":"fixed","value":5000,"min_subtotal_paise":0,"max_discount_paise":2000000000i64,"active":true});
+        assert_eq!(
+            call(&router, "PUT", "/api/admin/coupons", offer.clone(), &[])
+                .await
+                .0,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            call(&router, "PUT", "/api/admin/coupons", offer.clone(), &auth)
+                .await
+                .0,
+            StatusCode::OK
+        );
+        let (_, quote) = call(
+            &router,
+            "POST",
+            "/api/quote",
+            json!({"items":[{"id":"chataka","quantity":1}],"coupon_code":"SAVE50"}),
+            &[],
+        )
+        .await;
+        assert_eq!(quote["discount_paise"], 5000);
+        for (kind, value, discount, shipping) in [
+            ("percent", 5000, 9000, 2500),
+            ("free_shipping", 0, 0, 0),
+            ("free_order", 0, 18000, 0),
+        ] {
+            let mut rule = offer.clone();
+            rule["kind"] = json!(kind);
+            rule["value"] = json!(value);
+            {
+                state
+                    .connection()
+                    .unwrap()
+                    .execute("UPDATE settings SET shipping_paise=2500", [])
+                    .unwrap();
+            }
+            assert_eq!(
+                call(&router, "PUT", "/api/admin/coupons", rule, &auth)
+                    .await
+                    .0,
+                StatusCode::OK
+            );
+            let (_, q) = call(
+                &router,
+                "POST",
+                "/api/quote",
+                json!({"items":[{"id":"chataka","quantity":1}],"coupon_code":"SAVE50"}),
+                &[],
+            )
+            .await;
+            assert_eq!(q["discount_paise"], discount);
+            assert_eq!(q["shipping_paise"], shipping);
+        }
+        let body = json!({"items":[{"id":"chataka","quantity":1}],"coupon_code":"SAVE50","over14":true,"expected_total_paise":0,"customer":{"full_name":"Free Shopper","email":"free@example.com","phone":"9999999999","address":"Test address","address2":"","city":"Mumbai","state":"Maharashtra","pincode":"400001","country":"India"}});
+        let key = Uuid::new_v4().to_string();
+        let headers = [("x-idempotency-key", key.as_str())];
+        let (status, order) = call(&router, "POST", "/api/orders", body.clone(), &headers).await;
+        assert_eq!(status, StatusCode::OK, "{order}");
+        assert_eq!(order["status"], "paid");
+        assert_eq!(order["amount_paise"], 0);
+        assert!(order["razorpay_order_id"].is_null());
+        assert_eq!(
+            call(&router, "POST", "/api/orders", body, &headers).await.1["id"],
+            order["id"]
+        );
+        assert_eq!(
+            state
+                .connection()
+                .unwrap()
+                .query_row(
+                    "SELECT COUNT(*) FROM email_outbox WHERE kind='order_customer'",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            1
+        );
+        let mut invalid = offer.clone();
+        invalid["kind"] = json!("percent");
+        invalid["value"] = json!(10001);
+        assert_eq!(
+            call(&router, "PUT", "/api/admin/coupons", invalid, &auth)
+                .await
+                .0,
+            StatusCode::BAD_REQUEST
+        );
+        let mut disabled = offer;
+        disabled["active"] = json!(false);
+        assert_eq!(
+            call(&router, "PUT", "/api/admin/coupons", disabled, &auth)
+                .await
+                .0,
+            StatusCode::OK
+        );
+        assert_eq!(
+            call(
+                &router,
+                "POST",
+                "/api/quote",
+                json!({"items":[{"id":"chataka","quantity":1}],"coupon_code":"SAVE50"}),
+                &[]
+            )
+            .await
+            .0,
+            StatusCode::BAD_REQUEST
+        );
+        store::initialize(&*state.connection().unwrap()).unwrap();
     }
 
     #[tokio::test]

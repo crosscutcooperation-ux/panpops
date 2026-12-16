@@ -82,11 +82,12 @@ pub fn initialize(conn: &Connection) -> rusqlite::Result<()> {
            code TEXT PRIMARY KEY, percent_basis_points INTEGER NOT NULL CHECK(percent_basis_points BETWEEN 1 AND 10000),
            min_subtotal_paise INTEGER NOT NULL CHECK(min_subtotal_paise>=0), max_discount_paise INTEGER NOT NULL CHECK(max_discount_paise>0), active INTEGER NOT NULL DEFAULT 1
          );
-         INSERT OR IGNORE INTO coupons VALUES('CRUNCH15',1500,18000,29900,1);
+         INSERT OR IGNORE INTO coupons(code,percent_basis_points,min_subtotal_paise,max_discount_paise,active) VALUES('CRUNCH15',1500,18000,29900,1);
          CREATE TABLE IF NOT EXISTS webhook_events (
            id TEXT PRIMARY KEY, received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
          );",
     )?;
+    crate::coupons::initialize(conn)?;
     let has_method = conn
         .prepare("PRAGMA table_info(orders)")?
         .query_map([], |r| r.get::<_, String>(1))?
@@ -262,29 +263,21 @@ pub fn quote_with_coupon(conn: &Connection, items: &[Item], code: &str) -> ApiRe
     {
         return Err(AppError::bad("Enter a valid coupon code."));
     }
-    let discount = if coupon_code.is_empty() {
-        0
+    let (discount, free_delivery) = if coupon_code.is_empty() {
+        (0, false)
     } else {
-        let rule:Option<(i64,i64,i64)>=conn.query_row("SELECT percent_basis_points,min_subtotal_paise,max_discount_paise FROM coupons WHERE code=?1 AND active=1",[&coupon_code],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
-        let (basis, minimum, cap) =
-            rule.ok_or_else(|| AppError::bad("This coupon is invalid or no longer available."))?;
-        if subtotal < minimum {
-            return Err(AppError::bad(&format!(
-                "This coupon needs a minimum product subtotal of ₹{:.2}.",
-                minimum as f64 / 100.0
-            )));
-        }
-        (subtotal * basis / 10000).min(cap).min(subtotal)
+        crate::coupons::discount(conn, &coupon_code, subtotal)?
     };
     let delivery = settings(conn)?;
-    let shipping =
-        if delivery.free_shipping_min_paise > 0 && subtotal >= delivery.free_shipping_min_paise {
-            0
-        } else {
-            delivery.shipping_paise
-        };
+    let shipping = if free_delivery
+        || (delivery.free_shipping_min_paise > 0 && subtotal >= delivery.free_shipping_min_paise)
+    {
+        0
+    } else {
+        delivery.shipping_paise
+    };
     let total = subtotal - discount + shipping;
-    if !(100..=2_000_000_000).contains(&total) {
+    if total != 0 && !(100..=2_000_000_000).contains(&total) {
         return Err(AppError::bad(
             "The order total is outside the supported range.",
         ));

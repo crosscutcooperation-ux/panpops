@@ -169,6 +169,17 @@ export function adminPage() {
           <label class="form-field"><span>Free delivery from (₹, 0 disables)</span><input name="threshold" type="number" step=".01" min="0" max="1000000" required></label>
           <button class="commerce-button" type="submit">Save delivery</button>
         </form>
+        <section class="coupon-admin"><h2>Coupon codes</h2><p>Create an offer, or choose Edit beside an existing code. Disable a code to stop new uses.</p>
+        <form class="admin-settings" data-admin-coupon>
+          <label class="form-field"><span>Code</span><input name="code" required maxlength="40" pattern="[A-Za-z0-9_-]+" autocomplete="off" placeholder="WELCOME50"></label>
+          <label class="form-field"><span>Offer</span><select name="kind"><option value="fixed">Amount off (₹)</option><option value="percent">Percentage off (%)</option><option value="free_shipping">Free delivery</option><option value="free_order">Free order, including delivery</option></select></label>
+          <label class="form-field" data-coupon-value><span>Discount value</span><input name="value" type="number" step=".01" min=".01" max="1000000" required value="50"></label>
+          <label class="form-field"><span>Minimum product subtotal (₹)</span><input name="minimum" type="number" min="0" max="1000000" step=".01" value="0" required></label>
+          <label class="form-field" data-coupon-cap><span>Maximum discount (₹, blank = no cap)</span><input name="cap" type="number" min=".01" max="20000000" step=".01"></label>
+          <label><input name="active" type="checkbox" checked> Active</label>
+          <button class="commerce-button" type="submit">Save coupon</button><button class="quiet-control" type="reset">New code</button>
+          <p data-coupon-save-message role="status"></p>
+        </form><div class="admin-table-wrap"><table class="admin-table"><caption>Saved coupons</caption><thead><tr><th>Code</th><th>Offer</th><th>Minimum</th><th>Status</th><th></th></tr></thead><tbody data-admin-coupons></tbody></table></div></section>
         <section class="orders-dashboard"><h2>Orders & dispatch</h2><p>Open an order to prepare it, record pickup, or update delivery. COD orders can be prepared before payment is collected.</p><label class="form-field">Filter orders<select data-order-filter><option value="all">All orders</option><option value="cod">Cash on delivery</option><option value="razorpay">Razorpay / online</option><option value="cod_pending">COD / payment due</option><option value="paid">Paid</option><option value="processing">Preparing</option><option value="ready_for_pickup">Ready for pickup</option><option value="picked_up">Picked up</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></label><div data-admin-orders></div></section>
       </div>
     </section>`
