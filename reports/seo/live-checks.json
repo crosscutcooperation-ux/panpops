@@ -1,0 +1,204 @@
+{
+  "pages": [
+    {
+      "path": "/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/",
+      "h1_count": 1,
+      "schemas": [
+        "Organization"
+      ]
+    },
+    {
+      "path": "/shop/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/shop/chataka-pataka/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/chataka-pataka/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/cream-and-onion/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/cream-and-onion/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/peri-peri/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/peri-peri/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/himalayan-pink-salt/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/himalayan-pink-salt/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/combos/fiery-pure/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/combos/fiery-pure/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/combos/creamy-chatpata/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/combos/creamy-chatpata/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/combos/classic/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/combos/classic/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/combos/spicy/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/combos/spicy/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/shop/combos/ultimate/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/shop/combos/ultimate/",
+      "h1_count": 1,
+      "schemas": [
+        "Product",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "path": "/build-a-box/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/build-a-box/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/about/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/about/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/contact/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/contact/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/cart/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/cart/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/checkout/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/checkout/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/login/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/login/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/register/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/register/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/account/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/account/",
+      "h1_count": 1,
+      "schemas": []
+    },
+    {
+      "path": "/admin/",
+      "status": 200,
+      "robots": "noindex, follow",
+      "canonical": "https://panvibesonline.com/admin/",
+      "h1_count": 1,
+      "schemas": []
+    }
+  ],
+  "robots_status": 200,
+  "sitemap_status": 200,
+  "sitemap_urls": 0,
+  "not_found_status": 404,
+  "asset_cache": "31536000",
+  "asset_gzip": true,
+  "canonical_redirect_status": 301,
+  "avif_assets": 4,
+  "health": {
+    "ok": true
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": "v0.6.0",
+  "release": "bc59e46",
+  "preview": "https://panvibesonline.com/",
+  "rollback_release": "060e694",
+  "nginx_backup": "/etc/nginx/panpops.pre-seo-6f9c72a",
+  "indexing": "held: noindex, follow",
+  "sitemap_entries": 0,
+  "launch_sitemap_entries_verified": 14,
+  "ga4": "implemented but disabled: measurement ID not supplied",
+  "search_console": "verification content not supplied",
+  "rich_results": "screenshot/test pending: browser host unavailable",
+  "pagespeed": "before and after: HTTP 429 for all four routes",
+  "backend_tests_passed": 13,
+  "database_schema_changes": false
+}

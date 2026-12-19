@@ -61,7 +61,7 @@ when the gate is opened it is replaced in the initial HTML as well as by the liv
   using a fake tag without sending any data.
 - Rust tests include live-price/availability HTML and preserved 404 status/body.
 - Google PageSpeed API baseline returned HTTP 429 for all four requested URLs.
-  Raw results are saved as `pagespeed-before-*.json`; no scores are invented.
+  Baseline and post-deployment requests both returned HTTP 429. Raw results are saved as `pagespeed-before-*.json` and `pagespeed-after-*.json`; no scores are invented.
 - Browser access is unavailable in this chat, so Google Rich Results screenshots
   could not be captured. Local JSON-LD / route checks do not replace that test.
 - Use Google's Rich Results Test for Home, Peri Peri and Ultimate Box before opening
@@ -104,3 +104,35 @@ Repoint `/var/www/panpops/current` to the prior release atomically, restore only
 `/etc/nginx/sites-available/panpops` from the named backup, run `sudo nginx -t`,
 reload nginx and restart `panpops.service`. Check `/api/health`, Home, product pages
 and `/admin/`. Do not restore the old database: that could discard newer orders.
+
+
+## Published result
+
+Version **v0.6.0**, release **bc59e46**, is live at https://panvibesonline.com/ with
+indexing held. Read-only HTTPS checks passed for 20 pages, all nine Product prices,
+robots/sitemap delivery, the hard 404, all three canonical redirects, one-year
+asset caching, gzip and all four AVIF images. See `live-checks.json`.
+
+Both the before and after PageSpeed attempts returned HTTP 429 for Home, Shop,
+Peri Peri and Ultimate Box. A second source IP was also quota-blocked. There are
+no valid numeric scores or Google Rich Results screenshots in this delivery.
+
+Exact full-SEO rollback, on the server (leaves current orders/accounts intact):
+
+```sh
+sudo ln -s /var/www/panpops/releases/060e694 /var/www/panpops/current.rollback-seo
+sudo mv -Tf /var/www/panpops/current.rollback-seo /var/www/panpops/current
+sudo cp /etc/nginx/panpops.pre-seo-6f9c72a /etc/nginx/sites-available/panpops
+sudo nginx -t
+sudo systemctl reload nginx
+sudo systemctl restart panpops
+curl -fsS https://panvibesonline.com/api/health
+```
+
+Public Google checks still required when browser access is restored:
+
+- https://search.google.com/test/rich-results?url=https%3A%2F%2Fpanvibesonline.com%2F
+- https://search.google.com/test/rich-results?url=https%3A%2F%2Fpanvibesonline.com%2Fshop%2Fperi-peri%2F
+- https://search.google.com/test/rich-results?url=https%3A%2F%2Fpanvibesonline.com%2Fshop%2Fcombos%2Fultimate%2F
+
+The live site is the review link; noindex is a crawl directive, not private access.
