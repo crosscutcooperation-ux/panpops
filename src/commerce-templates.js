@@ -39,7 +39,7 @@ function billingField(label, name, attributes, className = '') {
   return '<label class="form-field ' + className + '"><span>' + label + '</span><input name="' + name + '" ' + attributes + '></label>'
 }
 
-export function checkoutPage() {
+export function checkoutPage(live = false) {
   return `
     <section class="shell commerce-page checkout-page" data-checkout-page>
       <div class="commerce-heading compact-heading">
@@ -63,7 +63,7 @@ export function checkoutPage() {
             <div class="receipt-discount" data-discount-row hidden><span data-discount-label>Coupon discount</span><strong data-checkout-discount></strong></div>
             <div class="basket-subtotal"><span>Total</span><strong data-checkout-total></strong></div>
             <div class="receipt-barcode" aria-hidden="true"></div>
-            <small data-commerce-mode>Preview prices</small>
+            <small data-commerce-mode>${live ? 'Prices supplied by PanPops' : 'Preview prices'}</small>
           </div>
         </div>
         <div class="terminal">
@@ -72,7 +72,7 @@ export function checkoutPage() {
             <div data-checkout-details>
               <div class="screen-step"><span>01 / DETAILS</span><span>02 / REVIEW</span></div>
               <h2>Billing & delivery</h2>
-              <p class="form-intro">Enter sample details to try this checkout. This preview collects no payment.</p>
+              <p class="form-intro">${live ? 'Enter your billing and delivery details.' : 'Enter sample details to try this checkout. This preview collects no payment.'}</p>
               <p class="guest-note">Track your order in <a href="/account/">My account</a>. <a href="/login/?next=checkout">Log in before checkout</a>.</p>
               <form data-checkout-form method="post">
                 <div class="billing-grid">
@@ -100,16 +100,16 @@ export function checkoutPage() {
               <section class="review-address" aria-label="Billing and delivery address"><h3>Billing & delivery</h3><p data-review-address></p></section>
               <ul class="review-items" data-review-items></ul>
               <div class="basket-subtotal"><span>Total</span><strong data-review-subtotal></strong></div>
-              <p class="form-intro" data-payment-note>This preview collects no payment.</p>
+              <p class="form-intro" data-payment-note>${live ? 'Payment opens securely through Razorpay, or choose cash on delivery.' : 'This preview collects no payment.'}</p>
               <p class="form-message" data-review-message role="status"></p>
-              <button class="commerce-button" type="button" data-place-demo-order>Complete preview</button>
+              <button class="commerce-button" type="button" data-place-demo-order>${live ? 'Pay with Razorpay' : 'Complete preview'}</button>
               <button class="commerce-button secondary" type="button" data-edit-details>Edit details</button>
             </div>
             <div class="demo-complete" data-checkout-complete hidden role="status">
               <span class="completion-mark">${icon('check')}</span>
-              <p class="commerce-kicker">PREVIEW COMPLETE</p>
+              <p class="commerce-kicker">${live ? 'PANPOPS ORDER' : 'PREVIEW COMPLETE'}</p>
               <h2>Order complete</h2>
-              <p>You’ve completed the demo checkout. No payment was collected and no delivery will be made.</p>
+              <p>${live ? 'Your order confirmation appears here after checkout succeeds.' : 'You’ve completed the demo checkout. No payment was collected and no delivery will be made.'}</p>
               <a class="commerce-button" href="/#products">Continue shopping</a>
             </div>
           </div>

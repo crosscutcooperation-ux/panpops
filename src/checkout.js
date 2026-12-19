@@ -1,3 +1,4 @@
+import { ecommerce, purchase } from './analytics.js'
 import { parcelImage, boxButton } from './parcel-art.js'
 import { prepareTextFields, validateTextFields } from './forms.js'
 import { productById, comboById, money, boxName } from './catalog.js'
@@ -46,6 +47,7 @@ export function initCheckoutPage(root) {
   let reviewedQuote = null
   let reviewedLines = []
   let finished = false
+  let checkoutTracked = false
   let packingEpoch = 0
   let paymentAttempt = null
   let gatewayReady = !backendEnabled
@@ -145,6 +147,7 @@ export function initCheckoutPage(root) {
     const quotePromise = currentQuote(lines).then(result => {
       if (epoch !== packingEpoch) return result
       quote = result
+      if (backendEnabled && !checkoutTracked) { ecommerce('begin_checkout', lines, {value:(quote.subtotal_paise-quote.discount_paise)/100,coupon:quote.coupon_code || ''}); checkoutTracked = true }
       renderReceipt(lines, quote, scanned)
       if (scanComplete) status.textContent = 'All items scanned.'
       return result
@@ -207,6 +210,8 @@ export function initCheckoutPage(root) {
   }
 
   function finish(orderId, method = 'razorpay') {
+    if (finished) return
+    if (backendEnabled) purchase(orderId, reviewedLines, reviewedQuote, method)
     finished = true
     packingEpoch += 1
     lineup.hidden = true

@@ -1,3 +1,4 @@
+import { ecommerce } from './analytics.js'
 import { products, productById, comboById, MIN_BOX, MAX_BOX } from './catalog.js'
 
 const KEY = 'panpops-preview-cart-v1'
@@ -82,15 +83,19 @@ export function addLine(type, ids, quantity = 1, capacity, comboId) {
   update(match
     ? cart.map(item => item.key === line.key ? { ...item, quantity: item.quantity + added } : item)
     : [...cart, line])
+  if (added > 0) ecommerce('add_to_cart', [{ ...line, quantity:added }])
   return { added, persisted: storageAvailable }
 }
 
 export function changeQuantity(key, delta) {
+  const before = cart.find(line=>line.key===key)
   update(cart.flatMap(line => {
     if (line.key !== key) return [line]
     const quantity = Math.min(MAX_QUANTITY, line.quantity + delta)
     return quantity > 0 ? [{ ...line, quantity }] : []
   }))
+  const after = cart.find(line=>line.key===key)
+  if (before && after && after.quantity > before.quantity) ecommerce('add_to_cart', [{...after,quantity:after.quantity-before.quantity}])
 }
 
 export function clearCart() {

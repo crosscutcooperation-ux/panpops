@@ -1,0 +1,114 @@
+[
+  {
+    "id": "chataka",
+    "width": 640,
+    "format": "webp",
+    "bytes": 25822,
+    "originalBytes": 435219
+  },
+  {
+    "id": "chataka",
+    "width": 640,
+    "format": "avif",
+    "bytes": 16139,
+    "originalBytes": 435219
+  },
+  {
+    "id": "chataka",
+    "width": 1200,
+    "format": "webp",
+    "bytes": 69990,
+    "originalBytes": 435219
+  },
+  {
+    "id": "chataka",
+    "width": 1200,
+    "format": "avif",
+    "bytes": 44924,
+    "originalBytes": 435219
+  },
+  {
+    "id": "cream",
+    "width": 640,
+    "format": "webp",
+    "bytes": 21436,
+    "originalBytes": 403538
+  },
+  {
+    "id": "cream",
+    "width": 640,
+    "format": "avif",
+    "bytes": 12860,
+    "originalBytes": 403538
+  },
+  {
+    "id": "cream",
+    "width": 1200,
+    "format": "webp",
+    "bytes": 64874,
+    "originalBytes": 403538
+  },
+  {
+    "id": "cream",
+    "width": 1200,
+    "format": "avif",
+    "bytes": 39372,
+    "originalBytes": 403538
+  },
+  {
+    "id": "peri",
+    "width": 640,
+    "format": "webp",
+    "bytes": 22760,
+    "originalBytes": 433479
+  },
+  {
+    "id": "peri",
+    "width": 640,
+    "format": "avif",
+    "bytes": 14250,
+    "originalBytes": 433479
+  },
+  {
+    "id": "peri",
+    "width": 1200,
+    "format": "webp",
+    "bytes": 68346,
+    "originalBytes": 433479
+  },
+  {
+    "id": "peri",
+    "width": 1200,
+    "format": "avif",
+    "bytes": 43373,
+    "originalBytes": 433479
+  },
+  {
+    "id": "salt",
+    "width": 640,
+    "format": "webp",
+    "bytes": 19450,
+    "originalBytes": 395521
+  },
+  {
+    "id": "salt",
+    "width": 640,
+    "format": "avif",
+    "bytes": 12343,
+    "originalBytes": 395521
+  },
+  {
+    "id": "salt",
+    "width": 1200,
+    "format": "webp",
+    "bytes": 56816,
+    "originalBytes": 395521
+  },
+  {
+    "id": "salt",
+    "width": 1200,
+    "format": "avif",
+    "bytes": 37183,
+    "originalBytes": 395521
+  }
+]

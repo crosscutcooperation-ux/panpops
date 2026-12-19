@@ -15,9 +15,9 @@ function header(page) {
     <a class="skip" href="#main">Skip to content</a>
     <header class="topbar" id="top">
       <nav class="shell nav-shell" aria-label="Main navigation">
-        <a class="brand" href="/#top" aria-label="PanPops home">${logo}</a>
+        <a class="brand" href="/" aria-label="PanPops home">${logo}</a>
         <div class="nav-pages">
-          <a href="/#top"${page === 'home' ? ' aria-current="page"' : ''}>Home</a>
+          <a href="/"${page === 'home' ? ' aria-current="page"' : ''}>Home</a>
           <a href="/shop/"${page === 'shop' || page === 'product' ? ' aria-current="page"' : ''}>Products</a>
           <a href="/build-a-box/"${page === 'box' ? ' aria-current="page"' : ''}>Build a Box</a>
           <a href="/about/"${page === 'about' ? ' aria-current="page"' : ''}>About Us</a>
@@ -39,14 +39,14 @@ function home() {
     <section id="products" class="flavour-crossing" aria-labelledby="crossing-heading">
       <div class="crossing-stage" data-crossing>
         <div class="crossing-heading">
-          <h1 id="crossing-heading">Pick your crunch.</h1>
+          <h2 id="crossing-heading">Pick your crunch.</h2>
           <p>Tap a pouch to add it to your cart.</p>
         </div>
         ${products.map(product => `
           <button class="crossing-band crossing-${product.id}" type="button" data-crossing-add="${product.id}" style="--accent:${product.accent};--stage:${product.stage};--light:${product.light}" aria-label="Add ${product.name} to cart">
             <span class="crossing-art" data-crossing-art aria-hidden="true">
               <span class="crossing-particles">${'<i></i>'.repeat(6)}</span>
-              <img class="crossing-pack" src="${front(product)}" width="680" height="925" alt="">
+              <img class="crossing-pack" src="${front(product)}" width="1254" height="1254" alt="">
             </span>
             <span class="crossing-buy">Add to cart ${icon('plus')}</span>
           </button>`).join('')}
@@ -65,7 +65,7 @@ function aboutPage() {
       <div class="brand-gallery" aria-label="PanPops flavour collection">
         ${products.map(product => `
           <figure style="--flavour-color:${product.accent}">
-            <div><img src="${front(product)}" width="680" height="925" alt="${product.name} PanPops roasted makhana pouch" loading="lazy"></div>
+            <div><img src="${front(product)}" width="1254" height="1254" alt="${product.name} PanPops roasted makhana pouch" loading="lazy"></div>
             <figcaption>${product.name}</figcaption>
           </figure>`).join('')}
       </div>
@@ -115,7 +115,7 @@ function contactPage() {
     </section>`
 }
 
-export function renderPage(page = 'home', product) {
+export function renderPage(page = 'home', product, options = {}) {
   const pages = {
     home,
     shop: () => '<div class="catalog-section">' + shopPage() + '</div>',
@@ -125,15 +125,16 @@ export function renderPage(page = 'home', product) {
     admin: adminPage,
     account: myAccountPage,
     combo: () => '<div class="catalog-section" style="--product-wash-color:' + products.find(item => item.id === product.ids[0]).stage + '">' + comboPage(product) + '</div>',
-    checkout: checkoutPage,
+    checkout: () => checkoutPage(options.liveCheckout),
     login: () => accountPage('login'),
     register: () => accountPage('register'),
     about: aboutPage,
     contact: contactPage,
+    notfound: () => '<section class="shell brand-page"><p class="brand-eyebrow">404</p><h1>Page not found</h1><p class="brand-lede">This page may have moved. Browse our roasted makhana flavours or return home.</p><p class="admin-toolbar"><a class="commerce-button" href="/shop/">Shop flavours</a><a class="quiet-link" href="/">Home</a></p></section>',
   }
   return header(page) + '<main id="main">' + pages[page]() + '</main>' + `
     <footer class="footer"><div class="shell footer-inner">
-      <a class="brand" href="/#top" aria-label="PanPops home">${logo}</a>
+      <a class="brand" href="/" aria-label="PanPops home">${logo}</a>
       <p>Roasted makhana. Four ways to crunch.</p>
       <nav class="footer-links" aria-label="Footer navigation">
         <a href="/about/">About us</a>

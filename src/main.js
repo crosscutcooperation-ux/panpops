@@ -1,3 +1,4 @@
+import { initAnalytics, ecommerce } from './analytics.js'
 import { initBoxInspector } from './box-inspector.js'
 import { initAdminPage } from './admin.js'
 import { loadCatalogue } from './api.js'
@@ -10,6 +11,7 @@ import { initAccountPage, loadAccount, initMyAccount } from './account.js'
 import { initCollections } from './collections.js'
 import { initHeroCarousel } from './hero-carousel.js'
 
+initAnalytics()
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const toast = document.querySelector('.toast')
 let toastTimer
@@ -203,6 +205,8 @@ async function startStore() {
   if (admin) initAdminPage(admin)
   const crossing = document.querySelector('[data-crossing]')
   if (crossing) initCrossing(crossing)
+  const viewed = document.querySelector('[data-product]')?.dataset.product
+  if (viewed) ecommerce('view_item', [viewed in productById ? {type:'pack',ids:[viewed],quantity:1} : {type:'combo',comboId:viewed,ids:[],quantity:1}])
   initCollections(notify)
   initBoxInspector()
   const cartPage = document.querySelector('[data-cart-page]')

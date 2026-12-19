@@ -4,6 +4,7 @@ pub mod fulfilment;
 pub mod mail;
 pub mod otp;
 pub mod payments;
+pub mod seo;
 pub mod store;
 
 use axum::{
@@ -25,7 +26,10 @@ use std::{
     time::Duration,
 };
 use subtle::ConstantTimeEq;
-use tower_http::{cors::CorsLayer, services::ServeDir};
+use tower_http::{
+    cors::CorsLayer,
+    services::{ServeDir, ServeFile},
+};
 use uuid::Uuid;
 
 pub type ApiResult<T> = Result<T, AppError>;
@@ -178,6 +182,8 @@ impl AppState {
 pub fn app(state: Arc<AppState>) -> Router {
     let mut router = Router::new()
         .route("/api/health", get(|| async { Json(json!({"ok":true})) }))
+        .route("/shop/{slug}/", get(seo::product))
+        .route("/shop/combos/{id}/", get(seo::combo))
         .route("/api/config", get(config))
         .route("/api/account/register", post(accounts::register))
         .route("/api/account/login", post(accounts::login))
@@ -203,7 +209,11 @@ pub fn app(state: Arc<AppState>) -> Router {
         .route("/api/admin/orders", get(admin_orders))
         .route("/api/admin/orders/{id}", put(fulfilment::update))
         .fallback_service(
-            ServeDir::new(&state.config.frontend_dir).append_index_html_on_directories(true),
+            ServeDir::new(&state.config.frontend_dir)
+                .append_index_html_on_directories(true)
+                .not_found_service(ServeFile::new(
+                    PathBuf::from(&state.config.frontend_dir).join("404.html"),
+                )),
         )
         .layer(DefaultBodyLimit::max(32 * 1024));
 
@@ -790,6 +800,79 @@ mod tests {
             razorpay_base: base,
             mail: None,
         }
+    }
+
+    #[tokio::test]
+    async fn seo_uses_live_catalogue_and_returns_html_404() {
+        use tower::ServiceExt;
+        let dir = std::env::temp_dir().join(format!("panpops-seo-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("shop/peri-peri")).unwrap();
+        std::fs::write(dir.join("shop/peri-peri/index.html"), r#"<html><head><meta name="description" content="50 g for ₹180"><script type="application/ld+json" data-product-schema="peri">{"@type":"Product","offers":{"price":"180.00"}}</script></head><body><h1>Peri Peri</h1><strong data-price-id="peri">₹180</strong></body></html>"#).unwrap();
+        std::fs::write(
+            dir.join("404.html"),
+            "<h1>Page not found</h1><a href='/'>Home</a><a href='/shop/'>Shop</a>",
+        )
+        .unwrap();
+        let mut config = settings("http://127.0.0.1:1".into());
+        config.frontend_dir = dir.to_string_lossy().into();
+        let state = Arc::new(AppState::new(config).unwrap());
+        state
+            .connection()
+            .unwrap()
+            .execute(
+                "UPDATE products SET price_paise=22550,active=0 WHERE id='peri'",
+                [],
+            )
+            .unwrap();
+        let router = app(state);
+        let response = router
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/shop/peri-peri/")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let html = String::from_utf8(
+            axum::body::to_bytes(response.into_body(), 65536)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(html.contains("225.50"));
+        assert!(html.contains("OutOfStock"));
+        assert!(html.contains("₹225.5"));
+        assert!(!html.contains("₹180"));
+        for uri in [
+            "/unknown-url/",
+            "/shop/unknown-flavour/",
+            "/shop/combos/unknown/",
+        ] {
+            let response = router
+                .clone()
+                .oneshot(
+                    axum::http::Request::builder()
+                        .uri(uri)
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::NOT_FOUND);
+            let html = String::from_utf8(
+                axum::body::to_bytes(response.into_body(), 65536)
+                    .await
+                    .unwrap()
+                    .to_vec(),
+            )
+            .unwrap();
+            assert!(html.contains("Page not found"));
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]

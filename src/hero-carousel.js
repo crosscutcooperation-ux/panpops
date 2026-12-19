@@ -1,4 +1,4 @@
-import { productById, productUrl } from './catalog.js'
+import { productById, money } from './catalog.js'
 
 export const campaigns = [
   { id: 'chataka', title: ['Big on', 'chatpata.'], description: 'Tangy masala. A little heat. A whole lot of crunch.' },
@@ -13,8 +13,8 @@ export function heroCarousel() {
       ${campaigns.map((campaign, index) => {
         const product = productById[campaign.id]
         return `<article class="campaign-slide campaign-${campaign.id}" data-hero-slide role="group" aria-roledescription="slide" aria-label="${index + 1} of 4: ${product.name}" ${index ? 'aria-hidden="true" inert' : ''}>
-          <img class="campaign-scene" src="/media/hero/${campaign.id}-campaign.jpg" width="1852" height="848" alt="${product.name} PanPops pouch with roasted makhana and flavour ingredients" ${index ? 'loading="lazy"' : 'fetchpriority="high"'}>
-          <div class="campaign-copy"><p class="campaign-eyebrow">${product.name}</p><h2>${campaign.title.join('<br>')}</h2><p class="campaign-description">${campaign.description}</p><a class="campaign-shop" href="${productUrl(product)}">Shop ${product.name}</a></div>
+          <picture><source type="image/avif" srcset="/media/hero/${campaign.id}-campaign-640.avif 640w, /media/hero/${campaign.id}-campaign-1200.avif 1200w" sizes="100vw"><img class="campaign-scene" src="/media/hero/${campaign.id}-campaign-1200.webp" srcset="/media/hero/${campaign.id}-campaign-640.webp 640w, /media/hero/${campaign.id}-campaign-1200.webp 1200w" sizes="100vw" width="1852" height="848" alt="${product.name} PanPops pouch with roasted makhana and flavour ingredients" ${index ? 'loading="lazy"' : 'loading="eager" fetchpriority="high"'}></picture>
+          <div class="campaign-copy"><p class="campaign-eyebrow">${product.name}</p>${index ? '<h2>' + campaign.title.join('<br>') + '</h2>' : '<h1>Roasted Makhana in Four Bold Flavours</h1>'}<p class="campaign-description">${index ? campaign.description : 'Tangy masala, creamy onion, fiery peri peri or Himalayan pink salt. Pick a 50 g pouch for ' + money(product.price) + ', try all four, or build your own mix.'}</p><div class="campaign-actions"><a class="campaign-shop" href="/shop/">Shop flavours</a><a class="campaign-shop campaign-mix" href="/build-a-box/">Build my mix</a></div></div>
         </article>`
       }).join('')}
     </div>
@@ -45,6 +45,7 @@ export function initHeroCarousel(root) {
 
   for (const [slide, prepend] of [[slides.at(-1), true], [slides[0], false]]) {
     const clone = slide.cloneNode(true)
+    clone.querySelectorAll('h1').forEach(heading => { const copy = document.createElement('h2'); copy.innerHTML = heading.innerHTML; heading.replaceWith(copy) })
     clone.inert = true
     clone.setAttribute('aria-hidden', 'true')
     if (prepend) track.prepend(clone)

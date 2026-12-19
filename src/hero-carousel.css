@@ -35,3 +35,16 @@
   .campaign-controls { left: 24px; right: 24px; bottom: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .campaign-track { transition: none; } }
+
+.campaign-copy h1 { font-size:clamp(2rem,4.1vw,4.6rem); line-height:1.06; letter-spacing:-.045em; color:inherit; }
+.campaign-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.campaign-mix { background:transparent; color:inherit; border:1px solid currentColor; }
+.campaign-copy:has(h1) .campaign-description { max-width:40ch; }
+@media(max-width:680px) {
+ .campaign-slide { height:760px; }
+ .campaign-copy h1 { font-size:clamp(1.9rem,9.6vw,3rem); }
+ .campaign-scene { height:48%; }
+ .campaign-copy:has(h1) .campaign-description { max-width:36ch; }
+}
+
+@media(min-width:681px) and (max-width:1100px) { .campaign-slide { aspect-ratio:auto; height:560px; } }

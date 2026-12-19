@@ -35,7 +35,7 @@
   justify-content: space-between;
   padding-block: 18px;
 }
-.crossing-heading h1 { font-size: clamp(2.05rem, 4.2vw, 4.2rem); word-spacing: .015em; }
+.crossing-heading #crossing-heading { font-size: clamp(2.05rem, 4.2vw, 4.2rem); word-spacing: .015em; }
 .crossing-heading p { color: var(--muted); font-size: .88rem; }
 .crossing-stage {
   position: relative;

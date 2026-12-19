@@ -1,5 +1,6 @@
 import { products, productById, combos, money, productUrl, front, back, MAX_BOX, USE_PRODUCT_PHOTOS } from './catalog.js'
 import { icon } from './icons.js'
+import { h1s } from './seo.js'
 
 export const productStyle = product => '--accent:' + product.accent + ';--stage:' + product.stage + ';--light:' + product.light + ';--packet:' + product.pack
 const eyebrow = label => '<p class="eyebrow">' + label + '</p>'
@@ -15,13 +16,13 @@ function shopSelection(standalone = false, recommendedFor = null) {
   ].filter(item => !recommendedFor || item.id !== recommendedFor.id)
   const filters = [['all', 'Show all'], ['single', 'Single packs'], ['combo2', '2-pack combos'], ['combo3', '3-pack combos'], ['combo4', '4-pack combo'], ['custom', 'Build your own']]
   const headingId = recommendedFor ? 'recommended-heading' : 'shop-heading'
-  const heading = recommendedFor ? 'Recommended for you' : 'Our products'
+  const heading = recommendedFor ? 'Recommended for you' : 'Shop Roasted Makhana'
   return `
     <section class="shop-selection ${standalone ? 'shop-standalone' : ''} ${recommendedFor ? 'shop-recommendations' : ''}" id="${recommendedFor ? 'recommended-products' : 'our-products'}" data-shop aria-labelledby="${headingId}">
       <div class="shell">
         <div class="shop-heading">
           <p class="studio-kicker"><i></i> ${recommendedFor ? 'MORE TO CRUNCH ON' : 'THE PANPOPS SHOP'}</p>
-          <h${standalone ? '1' : '2'} id="${headingId}">${heading}<span>.</span></h${standalone ? '1' : '2'}>
+          <h${standalone ? '1' : '2'} id="${headingId}">${heading}${standalone ? '' : '<span>.</span>'}</h${standalone ? '1' : '2'}>
           <p>${recommendedFor ? 'Keep exploring. Your next favourite is right here.' : 'Pick your crunch. Find your favourites. Make it a box.'}</p>
         </div>
         <div class="shop-toolbar">
@@ -70,24 +71,25 @@ export function comboPage(combo) {
 
 export function productPage(selection) {
   const combo = Boolean(selection.ids)
-  const product = combo ? { ...productById[selection.ids[0]], ...selection, weight: selection.ids.length * 50, note: 'A ready-made flavour mix', description: selection.ids.map(id => productById[id].name).join(' + ') + '. One 50 g pouch of each flavour.' } : selection
+  const product = combo ? { ...productById[selection.ids[0]], ...selection, weight: selection.ids.length * 50, note: 'A ready-made flavour mix', description: selection.ids.map(id => '<a href="' + productUrl(productById[id]) + '">' + productById[id].name + '</a>').join(' + ') + '. One 50 g pouch of each flavour.' } : selection
   const unit = combo ? 'combo' : 'pouch'
   return `
     <section class="shell inner-page product-page ${combo ? 'combo-product-page' : ''}" data-product="${product.id}" style="${productStyle(product)};--pack-count:${combo ? selection.ids.length : 1}">
-      <div class="breadcrumbs"><a href="/shop/">Shop</a><span>/</span><span>${product.name}</span></div>
+      <div class="breadcrumbs"><a href="/">Home</a><span>/</span><a href="/shop/">Shop</a><span>/</span><span>${product.name}</span></div>
       <div class="product-layout">
         <div class="product-stage stage${USE_PRODUCT_PHOTOS ? ' product-photo-stage' : ''}" data-stage>
           <div class="product-disc" aria-hidden="true"${USE_PRODUCT_PHOTOS ? ' hidden' : ''}></div>
-          <div class="product-stills">${combo ? '<div class="product-front combo-stills">' + selection.ids.map(id => packImage(productById[id])).join('') + '</div><div class="product-back combo-stills" hidden>' + selection.ids.map(id => '<img src="' + back(productById[id]) + '" alt="' + productById[id].name + ' back-of-pack label">').join('') + '</div>' : packImage(product, 'product-front') + '<img class="product-back" src="' + back(product) + '" width="946" height="1500" alt="' + product.name + ' back-of-pack label" hidden>'}</div>
+          <div class="product-stills">${combo ? '<div class="product-front combo-stills">' + selection.ids.map(id => packImage(productById[id])).join('') + '</div><div class="product-back combo-stills" hidden>' + selection.ids.map(id => '<img width="946" height="1500" loading="lazy" src="' + back(productById[id]) + '" alt="' + productById[id].name + ' back-of-pack label">').join('') + '</div>' : packImage(product, 'product-front') + '<img class="product-back" loading="lazy" src="' + back(product) + '" width="946" height="1500" alt="' + product.name + ' back-of-pack label" hidden>'}</div>
           <div class="scene-host" data-scene aria-hidden="true"></div>
           <button class="motion-toggle product-motion" type="button" data-product-motion aria-pressed="true"${USE_PRODUCT_PHOTOS ? ' hidden' : ''}>${icon('spin')} Rotation <span>on</span></button>
           <span class="stage-hint" data-drag-hint hidden>${icon('spin')} DRAG TO ROTATE</span>
         </div>
         <div class="product-copy">
           ${eyebrow(product.note.toUpperCase())}
-          <h1>${product.name}</h1>
+          <h1>${h1s[product.id]}</h1>
           <p class="product-description">${product.description}</p>
-          <p class="price-line"><strong ${combo ? 'data-combo-price' : 'data-unit-price'}="${product.id}">${money(product.price)}</strong><span>${product.weight} g ${unit}${combo ? ' · ' + selection.ids.length + ' pouches' : ''}</span></p>
+          <p class="price-line"><strong data-price-id="${product.id}" ${combo ? 'data-combo-price' : 'data-unit-price'}="${product.id}">${money(product.price)}</strong><span>${product.weight} g ${unit}${combo ? ' · ' + selection.ids.length + ' pouches' : ''}</span></p>
+          ${combo ? '<p class="combo-pack-note">' + selection.ids.length + ' individual 50 g pouches · ' + product.weight + ' g total · physical gift box not included</p>' : ''}
           <div class="quantity-options">
             <p class="studio-kicker">CHOOSE YOUR QUANTITY</p>
             <div class="quantity-presets" role="group" aria-label="Choose ${unit} quantity">
@@ -120,12 +122,12 @@ export function productPage(selection) {
 export function boxPage(embedded = false) {
   return `
     <section id="build-box" class="shell inner-page box-builder ${embedded ? 'box-builder-home' : ''}" data-box>
-      <div class="page-heading"><p class="eyebrow">MIX & MATCH</p><h${embedded ? '2' : '1'}>Build a box.</h${embedded ? '2' : '1'}><p>Tap a pack. Make it your mix.</p></div>
+      <div class="page-heading"><p class="eyebrow">MIX & MATCH</p><h${embedded ? '2' : '1'}>${embedded ? 'Build a box.' : 'Build Your Own Makhana Box'}</h${embedded ? '2' : '1'}><p>Tap a pack. Make it your mix.</p></div>
       <div class="box-layout">
         <div class="stage box-stage" data-stage data-capacity="4">
-          <div class="tray-still" aria-hidden="true">${Array.from({ length: MAX_BOX }, (_, index) => `<div class="tray-slot" data-slot="${index}"><span>+</span><img alt="" hidden></div>`).join('')}</div>
+          <div class="tray-still" aria-hidden="true">${Array.from({ length: MAX_BOX }, (_, index) => `<div class="tray-slot" data-slot="${index}"><span>+</span><img width="1254" height="1254" alt="" hidden></div>`).join('')}</div>
           <div class="scene-host" data-scene aria-hidden="true"></div>
-          <div class="box-fallback-lid" aria-hidden="true"><img src="/media/logo.png" alt=""></div>
+          <div class="box-fallback-lid" aria-hidden="true"><img src="/media/logo.png" width="353" height="104" alt=""></div>
           <div class="box-slot-targets" aria-hidden="true">${Array.from({ length: MAX_BOX }, () => '<span></span>').join('')}</div>
           <div class="stage-controls box-counter" data-box-count>0 / 4 POUCHES</div>
         </div>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — 2026-12-19
+
+### Added
+- Launch-gated SEO metadata, canonicals, crawl files, live catalogue Product schema, breadcrumbs, organization data and HTML 404 responses.
+- GA4 ecommerce hooks and Search Console configuration, awaiting property and verification IDs.
+- Responsive AVIF/WebP campaign imagery, combo flavour links and pack disclosure.
+- Explicit launch/noindex checks; policies and pack-label copy remain pending approval.
+
 ## 0.5.0 — 2026-12-16
 
 ### Changed
