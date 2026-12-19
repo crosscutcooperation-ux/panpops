@@ -22,7 +22,7 @@ try {
  const quote={subtotal_paise:144000,discount_paise:5000,shipping_paise:0,total_paise:139000,coupon_code:'SAVE50'}
  analytics.purchase('test-order',lines,quote,'cod');analytics.purchase('test-order',lines,quote,'cod')
  assert.equal(events.filter(e=>e[1]==='purchase').length,1)
- assert.equal(events[3][2].value,1390);assert.equal(events[3][2].currency,'INR');assert.equal(events[3][2].transaction_id,'test-order')
+ assert.ok(Math.abs(events[3][2].items.reduce((sum,item)=>sum+item.price*item.quantity,0)-1390)<.01);assert.equal(events[3][2].value,1390);assert.equal(events[3][2].currency,'INR');assert.equal(events[3][2].transaction_id,'test-order')
  assert.ok(!JSON.stringify(events).includes('private@example.com'))
  console.log('GA4 event payloads and purchase deduplication passed (no data sent)')
 } finally {await fs.unlink(temporary)}
