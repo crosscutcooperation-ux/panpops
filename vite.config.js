@@ -4,7 +4,20 @@ import { renderPage } from './src/templates.js'
 import { products, combos } from './src/catalog.js'
 import { seoHead, metadata, publicPaths, ORIGIN } from './src/seo.js'
 
+const tagManager = `<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WVL9G8CJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->`
+
 const routes = {
+  '/shipping-policy/index.html': ['shipping', 'Shipping Policy'],
+  '/refund-policy/index.html': ['refund', 'Refund Policy'],
+  '/privacy-policy/index.html': ['privacy', 'Privacy Policy'],
+  '/terms/index.html': ['terms', 'Terms and Conditions'],
   '/index.html': ['home', 'Pick your crunch'],
   '/cart/index.html': ['cart', 'Your cart'],
   '/checkout/index.html': ['checkout', 'Checkout'],
@@ -21,8 +34,8 @@ const routes = {
   ...Object.fromEntries(combos.map(combo => ['/shop/combos/' + combo.id + '/index.html', ['combo', combo.name, combo]])),
 }
 
-const indexable = process.env.PANPOPS_INDEXABLE === 'true'
-if (indexable && !process.env.VITE_API_BASE_URL) throw new Error('Indexing requires a configured live storefront API.')
+const indexable = process.env.PANPOPS_INDEXABLE !== 'false' && Boolean(process.env.VITE_API_BASE_URL)
+const christmas = process.env.PANPOPS_THEME === 'christmas'
 
 export default defineConfig({
   appType: 'mpa',
@@ -37,15 +50,17 @@ export default defineConfig({
         const [page, title, product] = routes[path] ?? routes['/index.html']
         const url = path === '/index.html' ? '/' : path.replace(/index\.html$/, '')
         const meta = metadata(page, product)
-        return html.replace('<!-- CONTENT -->', () => renderPage(page, product, {liveCheckout:indexable}))
+        const festive = christmas && page !== 'admin'
+        return html.replace(/<meta charset="utf-8">/i, charset => charset + '\n' + tagManager)
+          .replace('<!-- CONTENT -->', () => renderPage(page, product, {christmas:festive}))
           .replace(/<title>.*?<\/title>/s, () => '<title>' + (meta.title || title + ' · PanPops').replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</title>')
           .replace(/<meta name="(?:description|robots)"[^>]*>/g, '')
-          .replace('</head>', () => seoHead(page, url, product, {indexable, verification:process.env.GOOGLE_SITE_VERIFICATION || ''}) + '</head>')
-          .replace('<body>', '<body data-page="' + page + '">')
+          .replace('</head>', () => seoHead(page, url, product, {indexable}) + '</head>')
+          .replace('<body>', `<body data-page="${page}"${festive ? ' data-theme="christmas"' : ''}>`)
       },
     },
     generateBundle() {
-      this.emitFile({type:'asset',fileName:'robots.txt',source:'User-agent: *\nDisallow: /cart/\nDisallow: /checkout/\nDisallow: /account/\nDisallow: /login/\nDisallow: /register/\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: '+ORIGIN+'/sitemap.xml\n'})
+      this.emitFile({type:'asset',fileName:'robots.txt',source:'User-agent: *\nDisallow: /api/\n\nSitemap: '+ORIGIN+'/sitemap.xml\n'})
       const urls = indexable ? publicPaths : []
       this.emitFile({type:'asset',fileName:'sitemap.xml',source:'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(path=>'<url><loc>'+ORIGIN+path+'</loc></url>').join('')+'</urlset>'})
     },

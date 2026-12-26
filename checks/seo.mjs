@@ -27,7 +27,16 @@ assert.ok(fs.readFileSync(path.join(root,'robots.txt'),'utf8').includes('Sitemap
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
 assert.equal((sitemap.match(/<loc>/g)||[]).length,launched?14:0)
 for(const route of publicPaths) assert.ok(seoHead('home',route,undefined,{indexable:true}).includes('content="index, follow"'))
-assert.ok(fs.readFileSync(path.join(root,'404.html'),'utf8').includes('Page not found'))
+const missing=fs.readFileSync(path.join(root,'404.html'),'utf8')
+assert.ok(missing.includes('Page not found'))
+assert.ok(!missing.includes('rel="canonical"'))
+for (const file of fs.readdirSync(root, { recursive:true }).filter(name=>name.endsWith('.html'))) {
+ const html=fs.readFileSync(path.join(root,file),'utf8')
+ assert.equal((html.match(/googletagmanager\.com\/gtm\.js\?id=GTM-WVL9G8CJ/g)||[]).length,1,file)
+ for(const name of ['google-site-verification','facebook-domain-verification']) {
+   assert.equal(html.includes('name="'+name+'"'),file==='index.html',file)
+ }
+}
 const home=fs.readFileSync(path.join(root,'index.html'),'utf8')
 assert.ok(home.includes('srcset=') && home.includes('fetchpriority="high"') && home.includes('image/avif'))
 console.log('SEO checks passed for public pages, private pages, schema and launch gate')

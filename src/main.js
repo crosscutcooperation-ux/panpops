@@ -1,8 +1,8 @@
-import { initAnalytics, ecommerce } from './analytics.js'
+import { ecommerce } from './analytics.js'
 import { initBoxInspector } from './box-inspector.js'
 import { initAdminPage } from './admin.js'
 import { loadCatalogue } from './api.js'
-import { productById, USE_PRODUCT_PHOTOS } from './catalog.js'
+import { products, combos, productById, USE_PRODUCT_PHOTOS } from './catalog.js'
 import { playCartArrival } from './cart-arrival.js'
 import { getCart, addLine } from './cart.js'
 import { initCartPage } from './cart-page.js'
@@ -10,8 +10,8 @@ import { initCheckoutPage } from './checkout.js'
 import { initAccountPage, loadAccount, initMyAccount } from './account.js'
 import { initCollections } from './collections.js'
 import { initHeroCarousel } from './hero-carousel.js'
+import { initChristmas } from './christmas.js'
 
-initAnalytics()
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const toast = document.querySelector('.toast')
 let toastTimer
@@ -194,6 +194,7 @@ function initCrossing(stage) {
 
 const hero = document.querySelector('[data-hero-carousel]')
 if (hero) initHeroCarousel(hero)
+initChristmas()
 
 async function startStore() {
   try { await loadCatalogue() }
@@ -205,12 +206,20 @@ async function startStore() {
   if (admin) initAdminPage(admin)
   const crossing = document.querySelector('[data-crossing]')
   if (crossing) initCrossing(crossing)
+  if (document.body.dataset.page === 'shop') {
+    const singles = products.map(product => ({ type: 'pack', ids: [product.id], quantity: 1 }))
+    const bundles = combos.map(combo => ({ type: 'combo', comboId: combo.id, quantity: 1 }))
+    ecommerce('view_item_list', [...singles, ...bundles], { item_list_name: 'Shop' })
+  }
   const viewed = document.querySelector('[data-product]')?.dataset.product
   if (viewed) ecommerce('view_item', [viewed in productById ? {type:'pack',ids:[viewed],quantity:1} : {type:'combo',comboId:viewed,ids:[],quantity:1}])
   initCollections(notify)
   initBoxInspector()
   const cartPage = document.querySelector('[data-cart-page]')
-  if (cartPage) initCartPage(cartPage, notify)
+  if (cartPage) {
+    ecommerce('view_cart', getCart())
+    initCartPage(cartPage, notify)
+  }
   const checkout = document.querySelector('[data-checkout-page]')
   if (checkout) initCheckoutPage(checkout)
   if (document.querySelector('[data-account-form]')) initAccountPage(notify)

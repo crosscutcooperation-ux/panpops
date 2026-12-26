@@ -9,5 +9,6 @@ const paths = {
   spin: 'M20 11a8 8 0 1 0-2 6m2-11v5h-5',
   spark: 'm12 2 2 7 7 3-7 2-2 8-2-8-8-2 8-3 2-7Z',
   close: 'm6 6 12 12M6 18 18 6',
+  copy: 'M9 9h12v12H9V9Zm6-4V3H3v12h2',
 }
 export const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[name] + '"/></svg>'

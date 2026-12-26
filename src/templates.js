@@ -3,16 +3,18 @@ import { products, front } from './catalog.js'
 import { icon } from './icons.js'
 import { inspectorTemplate } from './parcel-art.js'
 import { renderTrolley } from './trolley.js'
-import { cartPage, checkoutPage, accountPage, adminPage, myAccountPage } from './commerce-templates.js'
+import { policyLinks, cartPage, checkoutPage, accountPage, adminPage, myAccountPage } from './commerce-templates.js'
 import { shopPage, productPage, comboPage, boxPage, flavourStudio } from './collection-templates.js'
 import { heroCarousel } from './hero-carousel.js'
+import { christmasMascots } from './christmas.js'
 
 export { icon } from './icons.js'
 const logo = '<img src="/media/logo.png" width="353" height="104" alt="PanVibes PanPops">'
 
-function header(page) {
+function header(page, christmas) {
   return `
     <a class="skip" href="#main">Skip to content</a>
+    ${christmas ? '<div class="christmas-strip"><span data-christmas-header role="status">Catch six snowflakes · 0 / 6</span><button type="button" data-show-snow-game hidden>Play snow game</button></div>' : ''}
     <header class="topbar" id="top">
       <nav class="shell nav-shell" aria-label="Main navigation">
         <a class="brand" href="/" aria-label="PanPops home">${logo}</a>
@@ -33,9 +35,9 @@ function header(page) {
     </header>`
 }
 
-function home() {
+function home(christmas) {
   return `
-    ${heroCarousel()}
+    ${heroCarousel(christmas)}
     <section id="products" class="flavour-crossing" aria-labelledby="crossing-heading">
       <div class="crossing-stage" data-crossing>
         <div class="crossing-heading">
@@ -115,9 +117,16 @@ function contactPage() {
     </section>`
 }
 
+function policyPage(title) {
+  return `<section class="shell brand-page">
+    <h1>${title}</h1>
+    <p class="brand-lede">We’re preparing this page. For questions about your order or our policies, <a class="quiet-link" href="/contact/">contact PanPops</a>.</p>
+  </section>`
+}
+
 export function renderPage(page = 'home', product, options = {}) {
   const pages = {
-    home,
+    home: () => home(options.christmas),
     shop: () => '<div class="catalog-section">' + shopPage() + '</div>',
     product: () => '<div class="catalog-section" style="--product-wash-color:' + product.stage + '">' + productPage(product) + '</div>',
     box: () => '<div class="catalog-section">' + boxPage() + '</div>',
@@ -125,22 +134,27 @@ export function renderPage(page = 'home', product, options = {}) {
     admin: adminPage,
     account: myAccountPage,
     combo: () => '<div class="catalog-section" style="--product-wash-color:' + products.find(item => item.id === product.ids[0]).stage + '">' + comboPage(product) + '</div>',
-    checkout: () => checkoutPage(options.liveCheckout),
+    checkout: checkoutPage,
     login: () => accountPage('login'),
     register: () => accountPage('register'),
     about: aboutPage,
     contact: contactPage,
+    shipping: () => policyPage('Shipping Policy'),
+    refund: () => policyPage('Refund Policy'),
+    privacy: () => policyPage('Privacy Policy'),
+    terms: () => policyPage('Terms and Conditions'),
     notfound: () => '<section class="shell brand-page"><p class="brand-eyebrow">404</p><h1>Page not found</h1><p class="brand-lede">This page may have moved. Browse our roasted makhana flavours or return home.</p><p class="admin-toolbar"><a class="commerce-button" href="/shop/">Shop flavours</a><a class="quiet-link" href="/">Home</a></p></section>',
   }
-  return header(page) + '<main id="main">' + pages[page]() + '</main>' + `
+  return header(page, options.christmas) + '<main id="main">' + pages[page]() + '</main>' + `
     <footer class="footer"><div class="shell footer-inner">
       <a class="brand" href="/" aria-label="PanPops home">${logo}</a>
       <p>Roasted makhana. Four ways to crunch.</p>
       <nav class="footer-links" aria-label="Footer navigation">
+        ${policyLinks}
         <a href="/about/">About us</a>
         <a href="/contact/">Contact</a>
       </nav>
     </div></footer>` +
-    inspectorTemplate() + renderTrolley('arrival', 'cart-train', 'data-cart-train aria-hidden="true" hidden') +
+    (options.christmas ? christmasMascots() : '') + inspectorTemplate() + renderTrolley('arrival', 'cart-train', 'data-cart-train aria-hidden="true" hidden') +
     '<div class="toast" role="status" aria-live="polite"></div>'
 }

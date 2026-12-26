@@ -1,0 +1,43 @@
+{
+  "tool": "Built-in ImageGen",
+  "reference": "public/media/hero/chataka-campaign.jpg",
+  "outputs": [
+    "public/media/hero/christmas-campaign-640.avif",
+    "public/media/hero/christmas-campaign-640.webp",
+    "public/media/hero/christmas-campaign-1200.avif",
+    "public/media/hero/christmas-campaign-1200.webp"
+  ],
+  "prompt": "Restyle this PanPops website hero photograph as a premium Christmas food campaign. Reference is the edit target. Keep the single exact real PanVibes PANPOPS Chataka Pataka roasted makhana red and cream pouch complete, same proportions and typography and logo, the real bowl of roasted makhana and natural food styling. Match its ultra-wide 1852:848 web banner crop roughly 2.18:1. One cohesive studio photograph. Deep evergreen green matte wall and softly textured dark green table across the image, rich realistic atmospheric warm lighting, evergreen sprigs and tiny warm fairy lights tucked at the far-right edges, a folded deep red velvet ribbon and one muted antique gold ornament on the table on the right, ceramic bowl of seasoned makhana near the front right. Place upright pouch at 75% across the banner; bowl near 77%. Keep the left 50% only dark smooth evergreen negative space for white website copy, with no bokeh highlights, objects or text there. Keep pack top and base inside frame, centred in right-hand composition. Photographer's restrained Christmas tablescape, natural contact shadows, real tactile materials, magazine-quality, no artificial snow or sparkles, no text or stickers outside the existing printed packaging. Keep colours warm and realistic, strong clear packaging focus.",
+  "additionalBanners": {
+    "cream": {
+      "reference": "public/media/hero/cream-campaign.jpg",
+      "outputs": [
+        "public/media/hero/christmas-cream-campaign-640.avif",
+        "public/media/hero/christmas-cream-campaign-640.webp",
+        "public/media/hero/christmas-cream-campaign-1200.avif",
+        "public/media/hero/christmas-cream-campaign-1200.webp"
+      ],
+      "prompt": "Art-direct this exact PanPops campaign photograph as one of a cohesive set of premium Christmas snack photography web banners. Preserve the one exact PanVibes PANPOPS roasted makhana pouch from this edit target with original colours, all packaging graphics and correct flavour name, proportions and printed type, the flavour-specific real food, and magazine-quality realistic food photography. Match its wide 2.18:1 banner aspect ratio. Entire pouch upright, centred at roughly 74% across image, top at least 8% inside the frame and base visible. Keep the front of the pack and an appetizing small bowl in the rightmost half. The left half must be empty dark matte set, unbroken and uniformly dark enough for light cream text to be added later, with no bright spots or objects. Evergreen and warm caramel palette. Low cedar garland near the right and a few red winter berries, softly lit ivory taper candles in the far background, folded cream linen and a slim gold ribbon near the bowl. Preserve the half onion and the bowl of herb-speckled makhana. The Christmas styling should clearly read as Christmas from the photograph, with restraint and natural lighting. Cohesive scene produced in a physical photo studio with natural contact shadows. The festive objects stay on the right and do not cover the pouch. No overprinted text, digital snow, cartoon details, logos outside the actual printed pack, layout seams or borders."
+    },
+    "peri": {
+      "reference": "public/media/hero/peri-campaign.jpg",
+      "outputs": [
+        "public/media/hero/christmas-peri-campaign-640.avif",
+        "public/media/hero/christmas-peri-campaign-640.webp",
+        "public/media/hero/christmas-peri-campaign-1200.avif",
+        "public/media/hero/christmas-peri-campaign-1200.webp"
+      ],
+      "prompt": "Art-direct this exact PanPops campaign photograph as one of a cohesive set of premium Christmas snack photography web banners. Preserve the one exact PanVibes PANPOPS roasted makhana pouch from this edit target with original colours, all packaging graphics and correct flavour name, proportions and printed type, the flavour-specific real food, and magazine-quality realistic food photography. Match its wide 2.18:1 banner aspect ratio. Entire pouch upright, centred at roughly 74% across image, top at least 8% inside the frame and base visible. Keep the front of the pack and an appetizing small bowl in the rightmost half. The left half must be empty dark matte set, unbroken and uniformly dark enough for light cream text to be added later, with no bright spots or objects. Deep wine-red velvet backdrop and red-brown table, a brass Christmas bell and dark-green pine sprig at the far right with sparse amber fairy lights. Keep the bowl of spiced makhana, chili and lime visible. Make the reds distinct so the Peri Peri pouch stands out. The Christmas styling should clearly read as Christmas from the photograph, with restraint and natural lighting. Cohesive scene produced in a physical photo studio with natural contact shadows. The festive objects stay on the right and do not cover the pouch. No overprinted text, digital snow, cartoon details, logos outside the actual printed pack, layout seams or borders."
+    },
+    "salt": {
+      "reference": "public/media/hero/salt-campaign.jpg",
+      "outputs": [
+        "public/media/hero/christmas-salt-campaign-640.avif",
+        "public/media/hero/christmas-salt-campaign-640.webp",
+        "public/media/hero/christmas-salt-campaign-1200.avif",
+        "public/media/hero/christmas-salt-campaign-1200.webp"
+      ],
+      "prompt": "Art-direct this exact PanPops campaign photograph as one of a cohesive set of premium Christmas snack photography web banners. Preserve the one exact PanVibes PANPOPS roasted makhana pouch from this edit target with original colours, all packaging graphics and correct flavour name, proportions and printed type, the flavour-specific real food, and magazine-quality realistic food photography. Match its wide 2.18:1 banner aspect ratio. Entire pouch upright, centred at roughly 74% across image, top at least 8% inside the frame and base visible. Keep the front of the pack and an appetizing small bowl in the rightmost half. The left half must be empty dark matte set, unbroken and uniformly dark enough for light cream text to be added later, with no bright spots or objects. Slate plum and soft rose palette. A few frosted evergreen tips and a champagne-glass Christmas ornament well behind the pack, burgundy velvet and soft warm bokeh far right. Keep the pale salted makhana, a pink salt crystal and pink salt pouch visible. The Christmas styling should clearly read as Christmas from the photograph, with restraint and natural lighting. Cohesive scene produced in a physical photo studio with natural contact shadows. The festive objects stay on the right and do not cover the pouch. No overprinted text, digital snow, cartoon details, logos outside the actual printed pack, layout seams or borders."
+    }
+  }
+}

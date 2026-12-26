@@ -83,7 +83,10 @@ export function addLine(type, ids, quantity = 1, capacity, comboId) {
   update(match
     ? cart.map(item => item.key === line.key ? { ...item, quantity: item.quantity + added } : item)
     : [...cart, line])
-  if (added > 0) ecommerce('add_to_cart', [{ ...line, quantity:added }])
+  if (added > 0) {
+    ecommerce('add_to_cart', [{ ...line, quantity:added }])
+    window.dispatchEvent(new Event('panpops-cart-added'))
+  }
   return { added, persisted: storageAvailable }
 }
 
@@ -95,14 +98,23 @@ export function changeQuantity(key, delta) {
     return quantity > 0 ? [{ ...line, quantity }] : []
   }))
   const after = cart.find(line=>line.key===key)
-  if (before && after && after.quantity > before.quantity) ecommerce('add_to_cart', [{...after,quantity:after.quantity-before.quantity}])
+  if (before && before.quantity > (after?.quantity ?? 0)) {
+    ecommerce('remove_from_cart', [{ ...before, quantity: before.quantity - (after?.quantity ?? 0) }])
+  }
+  if (before && after && after.quantity > before.quantity) {
+    ecommerce('add_to_cart', [{...after,quantity:after.quantity-before.quantity}])
+    window.dispatchEvent(new Event('panpops-cart-added'))
+  }
 }
 
-export function clearCart() {
+export function clearCart({ purchased = false } = {}) {
+  if (!purchased && cart.length) ecommerce('remove_from_cart', cart)
   update([])
 }
 
 export function removeLine(key) {
+  const removed = cart.filter(line => line.key === key)
+  if (removed.length) ecommerce('remove_from_cart', removed)
   update(cart.filter(line => line.key !== key))
 }
 

@@ -58,6 +58,9 @@ export function initAdminPage(root) {
     couponForm.elements.code.disabled = automatic
     couponForm.elements.code.closest('label').hidden = automatic
     const kind = couponForm.elements.kind.value
+    const itemScope = couponForm.elements.scope.value === 'item'
+    couponForm.querySelector('[data-coupon-product]').hidden = !itemScope
+    couponForm.elements.product_id.disabled = !itemScope
     const hasValue = kind === 'percent' || kind === 'fixed'
     couponForm.querySelector('[data-coupon-value]').hidden = !hasValue
     couponForm.elements.value.disabled = !hasValue
@@ -68,7 +71,7 @@ export function initAdminPage(root) {
   function renderCoupons(offers) {
     couponRows.replaceChildren(...offers.map(coupon => {
       const row = document.createElement('tr')
-      for (const text of [coupon.code === 'UNIVERSAL_OFFER' ? 'Universal offer (automatic)' : coupon.code, coupon.kind === 'fixed' ? money(coupon.value / 100) + ' off' : coupon.kind === 'percent' ? coupon.value / 100 + '% off' : coupon.kind === 'free_shipping' ? 'Free delivery' : 'Free order + delivery', money(coupon.min_subtotal_paise / 100), coupon.active ? 'Active' : 'Disabled']) {
+      for (const text of [coupon.code === 'UNIVERSAL_OFFER' ? 'Universal offer (automatic)' : coupon.code, (coupon.kind === 'fixed' ? money(coupon.value / 100) + ' off' : coupon.kind === 'percent' ? coupon.value / 100 + '% off' : coupon.kind === 'free_item' ? 'One free item' : coupon.kind === 'free_shipping' ? 'Free delivery' : 'Free order + delivery') + (coupon.scope === 'item' ? ' · Per item' : ' · Whole cart'), money(coupon.min_subtotal_paise / 100), coupon.active ? 'Active' : 'Disabled']) {
         const cell = document.createElement('td'); cell.textContent = text; row.append(cell)
       }
       const cell = document.createElement('td')
@@ -76,6 +79,7 @@ export function initAdminPage(root) {
       edit.addEventListener('click', () => {
         const fields = couponForm.elements
         fields.automatic.checked = coupon.code === 'UNIVERSAL_OFFER'; fields.code.value = fields.automatic.checked ? '' : coupon.code; fields.kind.value = coupon.kind
+        fields.scope.value = coupon.scope || 'cart'; fields.product_id.value = coupon.product_id || ''
         fields.value.value = coupon.value / 100; fields.minimum.value = coupon.min_subtotal_paise / 100
         fields.cap.value = coupon.max_discount_paise === 2000000000 ? '' : coupon.max_discount_paise / 100
         fields.active.checked = coupon.active; syncCouponFields(); (fields.automatic.checked ? fields.kind : fields.code).focus()
@@ -83,7 +87,16 @@ export function initAdminPage(root) {
       cell.append(edit); row.append(cell); return row
     }))
   }
-  couponForm.elements.kind.addEventListener('change', syncCouponFields)
+  couponForm.elements.kind.addEventListener('change', () => {
+    if (['free_shipping', 'free_order'].includes(couponForm.elements.kind.value)) couponForm.elements.scope.value = 'cart'
+    if (couponForm.elements.kind.value === 'free_item') couponForm.elements.scope.value = 'item'
+    syncCouponFields()
+  })
+  couponForm.elements.scope.addEventListener('change', () => {
+    if (couponForm.elements.scope.value === 'item' && ['free_shipping', 'free_order'].includes(couponForm.elements.kind.value)) couponForm.elements.kind.value = 'fixed'
+    if (couponForm.elements.scope.value === 'cart' && couponForm.elements.kind.value === 'free_item') couponForm.elements.kind.value = 'fixed'
+    syncCouponFields()
+  })
   couponForm.elements.automatic.addEventListener('change', syncCouponFields)
   couponForm.addEventListener('reset', () => { queueMicrotask(syncCouponFields) })
   couponForm.addEventListener('submit', async event => {
@@ -95,6 +108,7 @@ export function initAdminPage(root) {
     try {
       const data = await jsonRequest('admin/coupons', {
         code: fields.automatic.checked ? 'UNIVERSAL_OFFER' : fields.code.value.trim(), kind: fields.kind.value,
+        scope: fields.scope.value, product_id: fields.scope.value === 'item' ? fields.product_id.value : '',
         value: fields.value.disabled ? 0 : Math.round(Number(fields.value.value) * 100),
         min_subtotal_paise: Math.round(Number(fields.minimum.value) * 100),
         max_discount_paise: fields.cap.disabled || !fields.cap.value ? 2000000000 : Math.round(Number(fields.cap.value) * 100),

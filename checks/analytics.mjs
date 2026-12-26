@@ -1,28 +1,50 @@
-// No network requests: exercise GA4 payloads with a fake measurement ID and a stubbed tag.
-import fs from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
+// Exercise the storefront's GTM contract without sending customer or payment data.
 import assert from 'node:assert/strict'
-const temporary=path.join(tmpdir(),'panpops-analytics-'+Date.now()+'.mjs')
-const source=(await fs.readFile(new URL('../src/analytics.js',import.meta.url),'utf8')).replace("'./catalog.js'",JSON.stringify(new URL('../src/catalog.js',import.meta.url).href)).replace("import.meta.env?.VITE_GA4_MEASUREMENT_ID || ''", "'G-TEST123'")
-await fs.writeFile(temporary,source)
-try {
- const events=[];const stored=new Map()
- globalThis.window={dataLayer:[]}
- globalThis.document={referrer:'https://example.com/path?email=private@example.com',createElement:()=>({}),head:{append(){}}}
- globalThis.location={origin:'https://panvibesonline.com',pathname:'/checkout/'}
- globalThis.localStorage={getItem:key=>stored.get(key),setItem:(key,value)=>stored.set(key,value)}
- const analytics=await import(pathToFileURL(temporary));analytics.initAnalytics()
- window.gtag=(...args)=>events.push(args)
- const lines=[{type:'pack',ids:['peri'],quantity:2},{type:'combo',comboId:'ultimate',ids:[],quantity:1},{type:'box',ids:['cream','cream'],quantity:1}]
- const items=analytics.ecommerceItems(lines)
- assert.equal(items[0].quantity,2);assert.equal(items[1].item_id,'ultimate');assert.equal(items[2].quantity,2)
- for(const name of ['view_item','add_to_cart','begin_checkout']) analytics.ecommerce(name,lines)
- const quote={subtotal_paise:144000,discount_paise:5000,shipping_paise:0,total_paise:139000,coupon_code:'SAVE50'}
- analytics.purchase('test-order',lines,quote,'cod');analytics.purchase('test-order',lines,quote,'cod')
- assert.equal(events.filter(e=>e[1]==='purchase').length,1)
- assert.ok(Math.abs(events[3][2].items.reduce((sum,item)=>sum+item.price*item.quantity,0)-1390)<.01);assert.equal(events[3][2].value,1390);assert.equal(events[3][2].currency,'INR');assert.equal(events[3][2].transaction_id,'test-order')
- assert.ok(!JSON.stringify(events).includes('private@example.com'))
- console.log('GA4 event payloads and purchase deduplication passed (no data sent)')
-} finally {await fs.unlink(temporary)}
+import { ecommerce, purchase } from '../src/analytics.js'
+import { products, combos, trackingIds } from '../src/catalog.js'
+
+const dataLayer = []
+const storage = new Map()
+globalThis.window = { dataLayer }
+globalThis.localStorage = {
+  getItem: key => storage.get(key),
+  setItem: (key, value) => storage.set(key, value),
+}
+const singles = products.map(product => ({ type: 'pack', ids: [product.id], quantity: 1 }))
+const bundles = combos.map(combo => ({ type: 'combo', comboId: combo.id, quantity: 1 }))
+assert.equal(new Set(Object.values(trackingIds)).size, 9)
+products[0].price = 187.5
+ecommerce('view_item_list', [...singles, ...bundles], { item_list_name: 'Shop' })
+assert.deepEqual(dataLayer.at(-1).ecommerce.items.map(item => item.item_id), Object.values(trackingIds))
+assert.equal(dataLayer.at(-1).ecommerce.items[0].price, 187.5)
+
+const lines = [{ type: 'box', ids: ['cream', 'cream', 'salt'], quantity: 2 }, bundles[4]]
+for (const event of ['view_item', 'add_to_cart', 'remove_from_cart', 'view_cart', 'begin_checkout', 'add_shipping_info', 'add_payment_info']) {
+  ecommerce(event, lines)
+  assert.deepEqual(dataLayer.at(-2), { ecommerce: null })
+  const payload = dataLayer.at(-1)
+  assert.equal(payload.event, event)
+  assert.equal(payload.ecommerce.currency, 'INR')
+  assert.equal(payload.ecommerce.items.length, 4)
+  assert.equal(payload.ecommerce.items[1].item_category, 'Build a Box')
+  assert.equal(payload.ecommerce.items[3].item_category, 'Combo')
+  assert.equal(payload.ecommerce.value, products[1].price * 6 + combos[4].price)
+  assert.ok(!payload.user_data)
+}
+
+for (const method of ['razorpay', 'cod']) {
+  const order = { id: 'store-' + method, payment_method: method, amount_paise: 18000 }
+  const quote = { shipping_paise: 3000 }
+  const customer = { email: 'Shopper@example.com', phone: '9999999999' }
+  await purchase(order, lines, quote, customer)
+  await purchase(order, lines, quote, customer)
+  assert.deepEqual(dataLayer.at(-2), { ecommerce: null })
+  const payload = dataLayer.at(-1)
+  assert.equal(payload.ecommerce.transaction_id, order.id)
+  assert.equal(payload.ecommerce.value, 180)
+  assert.equal(payload.ecommerce.shipping, 30)
+  assert.equal(payload.ecommerce.payment_type, method)
+  assert.deepEqual(payload.user_data, { email: 'shopper@example.com', phone_number: '+919999999999' })
+}
+assert.equal(dataLayer.filter(entry => entry.event === 'purchase').length, 2)
+console.log('GTM event data and order deduplication passed')

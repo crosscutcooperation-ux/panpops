@@ -1,5 +1,6 @@
 import { icon } from './icons.js'
 import { renderTrolley } from './trolley.js'
+import { products, combos } from './catalog.js'
 
 const ageControl = () => `
   <label class="age-control">
@@ -8,10 +9,19 @@ const ageControl = () => `
   </label>
   <p class="age-help">If you are 14 or younger, ask a parent or guardian to place the order.</p>`
 
+export const policyLinks = `
+  <a href="/shipping-policy/">Shipping Policy</a>
+  <a href="/refund-policy/">Refund Policy</a>
+  <a href="/privacy-policy/">Privacy Policy</a>
+  <a href="/terms/">Terms</a>`
+
+const orderPolicies = `<nav class="order-policies" aria-label="Order policies">${policyLinks}</nav>`
+
 export function cartPage() {
   return `
     <section class="shell commerce-page" data-cart-page>
       <div class="commerce-heading compact-heading"><h1>Your cart</h1></div>
+      ${orderPolicies}
       <div class="cart-experience" data-cart-experience data-phase="entering" aria-busy="true">
         <p class="experience-status" data-experience-status role="status">Bringing your cart around…</p>
         <ul class="cart-lineup" data-cart-lineup aria-label="Products in your cart"></ul>
@@ -39,7 +49,7 @@ function billingField(label, name, attributes, className = '') {
   return '<label class="form-field ' + className + '"><span>' + label + '</span><input name="' + name + '" ' + attributes + '></label>'
 }
 
-export function checkoutPage(live = false) {
+export function checkoutPage() {
   return `
     <section class="shell commerce-page checkout-page" data-checkout-page>
       <div class="commerce-heading compact-heading">
@@ -63,7 +73,7 @@ export function checkoutPage(live = false) {
             <div class="receipt-discount" data-discount-row hidden><span data-discount-label>Coupon discount</span><strong data-checkout-discount></strong></div>
             <div class="basket-subtotal"><span>Total</span><strong data-checkout-total></strong></div>
             <div class="receipt-barcode" aria-hidden="true"></div>
-            <small data-commerce-mode>${live ? 'Prices supplied by PanPops' : 'Preview prices'}</small>
+            <small data-commerce-mode>Prices supplied by PanPops</small>
           </div>
         </div>
         <div class="terminal">
@@ -72,8 +82,9 @@ export function checkoutPage(live = false) {
             <div data-checkout-details>
               <div class="screen-step"><span>01 / DETAILS</span><span>02 / REVIEW</span></div>
               <h2>Billing & delivery</h2>
-              <p class="form-intro">${live ? 'Enter your billing and delivery details.' : 'Enter sample details to try this checkout. This preview collects no payment.'}</p>
+              <p class="form-intro">Enter your billing and delivery details.</p>
               <p class="guest-note">Track your order in <a href="/account/">My account</a>. <a href="/login/?next=checkout">Log in before checkout</a>.</p>
+              ${orderPolicies}
               <form data-checkout-form method="post">
                 <div class="billing-grid">
                   ${billingField('Full name', 'fullName', 'required maxlength="100" autocomplete="name"', 'full-width')}
@@ -100,16 +111,17 @@ export function checkoutPage(live = false) {
               <section class="review-address" aria-label="Billing and delivery address"><h3>Billing & delivery</h3><p data-review-address></p></section>
               <ul class="review-items" data-review-items></ul>
               <div class="basket-subtotal"><span>Total</span><strong data-review-subtotal></strong></div>
-              <p class="form-intro" data-payment-note>${live ? 'Payment opens securely through Razorpay, or choose cash on delivery.' : 'This preview collects no payment.'}</p>
+              <p class="form-intro" data-payment-note>Payment opens securely through Razorpay, or choose cash on delivery.</p>
               <p class="form-message" data-review-message role="status"></p>
-              <button class="commerce-button" type="button" data-place-demo-order>${live ? 'Pay with Razorpay' : 'Complete preview'}</button>
+              ${orderPolicies}
+              <button class="commerce-button" type="button" data-place-order>Pay with Razorpay</button>
               <button class="commerce-button secondary" type="button" data-edit-details>Edit details</button>
             </div>
             <div class="demo-complete" data-checkout-complete hidden role="status">
               <span class="completion-mark">${icon('check')}</span>
-              <p class="commerce-kicker">${live ? 'PANPOPS ORDER' : 'PREVIEW COMPLETE'}</p>
+              <p class="commerce-kicker">PANPOPS ORDER</p>
               <h2>Order complete</h2>
-              <p>${live ? 'Your order confirmation appears here after checkout succeeds.' : 'You’ve completed the demo checkout. No payment was collected and no delivery will be made.'}</p>
+              <p>Your order confirmation appears here after checkout succeeds.</p>
               <a class="commerce-button" href="/#products">Continue shopping</a>
             </div>
           </div>
@@ -180,7 +192,9 @@ export function adminPage() {
         <form class="admin-settings" data-admin-coupon>
           <label><input name="automatic" type="checkbox"> Universal offer — apply automatically, no code needed</label><p>One universal offer can be active. An entered coupon replaces this offer; discounts do not stack.</p>
           <label class="form-field"><span>Code</span><input name="code" required maxlength="40" pattern="[A-Za-z0-9_-]+" autocomplete="off" placeholder="WELCOME50"></label>
-          <label class="form-field"><span>Offer</span><select name="kind"><option value="fixed">Amount off (₹)</option><option value="percent">Percentage off (%)</option><option value="free_shipping">Free delivery</option><option value="free_order">Free order, including delivery</option></select></label>
+          <label class="form-field"><span>Offer</span><select name="kind"><option value="fixed">Amount off (₹)</option><option value="percent">Percentage off (%)</option><option value="free_item">One free eligible item</option><option value="free_shipping">Free delivery</option><option value="free_order">Free order, including delivery</option></select></label>
+          <label class="form-field"><span>Apply discount to</span><select name="scope"><option value="cart">Whole cart</option><option value="item">Each eligible item</option></select></label>
+          <label class="form-field" data-coupon-product hidden><span>Eligible product</span><select name="product_id"><option value="">All products</option>${products.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join('')}</select></label>
           <label class="form-field" data-coupon-value><span>Discount value</span><input name="value" type="number" step=".01" min=".01" max="1000000" required value="50"></label>
           <label class="form-field"><span>Minimum product subtotal (₹)</span><input name="minimum" type="number" min="0" max="1000000" step=".01" value="0" required></label>
           <label class="form-field" data-coupon-cap><span>Maximum discount (₹, blank = no cap)</span><input name="cap" type="number" min=".01" max="20000000" step=".01"></label>

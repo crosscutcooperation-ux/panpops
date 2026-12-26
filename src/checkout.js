@@ -1,4 +1,4 @@
-import { ecommerce, purchase, discountedItems } from './analytics.js'
+import { ecommerce, purchase } from './analytics.js'
 import { parcelImage, boxButton } from './parcel-art.js'
 import { prepareTextFields, validateTextFields } from './forms.js'
 import { productById, comboById, money, boxName } from './catalog.js'
@@ -39,7 +39,7 @@ export function initCheckoutPage(root) {
   const scanner = root.querySelector('[data-scanner-pad]')
   const scannerImage = root.querySelector('[data-scanner-image]')
   const status = root.querySelector('[data-bagging-status]')
-  const place = root.querySelector('[data-place-demo-order]')
+  const place = root.querySelector('[data-place-order]')
   const reviewMessage = root.querySelector('[data-review-message]')
   const detailsMessage = root.querySelector('[data-checkout-message]')
   const submit = form.querySelector('[type="submit"]')
@@ -48,6 +48,12 @@ export function initCheckoutPage(root) {
   let reviewedLines = []
   let finished = false
   let checkoutTracked = false
+  let codTracked = false
+  let latestQuote = null
+  function trackCheckout(event, lines, quote, extra = {}) {
+    const subtotal = (quote.subtotal_paise - quote.discount_paise) / 100
+    ecommerce(event, lines, { value: subtotal, coupon: quote.coupon_code || '', ...extra })
+  }
   let packingEpoch = 0
   let paymentAttempt = null
   let gatewayReady = !backendEnabled
@@ -61,11 +67,18 @@ export function initCheckoutPage(root) {
   function updatePaymentChoice() {
     const cod = paymentMethod() === 'cod'
     const free = reviewedQuote?.total_paise === 0
-    place.textContent = backendEnabled ? (free ? 'Place free order' : cod ? 'Place cash on delivery order' : 'Pay with Razorpay') : 'Complete preview'
-    root.querySelector('[data-payment-note]').textContent = !backendEnabled ? 'This preview collects no payment.' : free ? 'Your coupon covers the order and delivery. No payment is required.' : cod ? 'Pay the total shown when your order is delivered.' : 'Payment opens securely through Razorpay.'
-    place.disabled = backendEnabled && !free && !cod && !gatewayReady
+    place.textContent = backendEnabled ? (free ? 'Place free order' : cod ? 'Place cash on delivery order' : 'Pay with Razorpay') : 'Checkout unavailable'
+    root.querySelector('[data-payment-note]').textContent = !backendEnabled ? 'Checkout is temporarily unavailable.' : free ? 'Your coupon covers the order and delivery. No payment is required.' : cod ? 'Pay the total shown when your order is delivered.' : 'Payment opens securely through Razorpay.'
+    place.disabled = !backendEnabled || (!free && !cod && !gatewayReady)
   }
-  form.querySelectorAll('[name=paymentMethod]').forEach(input => input.addEventListener('change', updatePaymentChoice))
+  form.querySelectorAll('[name=paymentMethod]').forEach(input => input.addEventListener('change', () => {
+    updatePaymentChoice()
+    codTracked = false
+    if (paymentMethod() === 'cod' && latestQuote?.total_paise > 0) {
+      trackCheckout('add_payment_info', getCart(), latestQuote, { payment_type: 'cod' })
+      codTracked = true
+    }
+  }))
   async function setCoupon(code) {
     if (couponBusy) return
     couponBusy = true
@@ -122,6 +135,7 @@ export function initCheckoutPage(root) {
   }
 
   function renderReceipt(lines, quote, scanned) {
+    latestQuote = quote
     const visibleLines = scanned ? lines.filter(line => scanned.has(line.key)) : lines
     root.querySelector('[data-checkout-items]').innerHTML = visibleLines.map(line => '<li><span>' + (line.type === 'box' ? boxButton(line) : '') + line.quantity + ' × ' + nameOf(line) + '</span><strong>' + (quote ? money(lineSubtotal(line)) : '—') + '</strong></li>').join('')
     const done = !scanned || scanned.size === lines.length
@@ -147,7 +161,10 @@ export function initCheckoutPage(root) {
     const quotePromise = currentQuote(lines).then(result => {
       if (epoch !== packingEpoch) return result
       quote = result
-      if (backendEnabled && !checkoutTracked) { ecommerce('begin_checkout', lines, {items:discountedItems(lines,quote),value:(quote.subtotal_paise-quote.discount_paise)/100,coupon:quote.coupon_code || ''}); checkoutTracked = true }
+      if (!checkoutTracked) {
+        trackCheckout('begin_checkout', lines, quote)
+        checkoutTracked = true
+      }
       renderReceipt(lines, quote, scanned)
       if (scanComplete) status.textContent = 'All items scanned.'
       return result
@@ -211,7 +228,13 @@ export function initCheckoutPage(root) {
 
   function finish(orderId, method = 'razorpay') {
     if (finished) return
-    if (backendEnabled) purchase(orderId, reviewedLines, reviewedQuote, method)
+    const { order, customer } = paymentAttempt
+    if (order.id !== orderId) return
+    try {
+      purchase(order, reviewedLines, reviewedQuote, customer)?.catch(() => {})
+    } catch {
+      // A tag error must never prevent the customer seeing their order confirmation.
+    }
     finished = true
     packingEpoch += 1
     lineup.hidden = true
@@ -221,20 +244,19 @@ export function initCheckoutPage(root) {
     fillTrolley(trolley, reviewedLines)
     place.disabled = true
     const purchased = paymentAttempt?.fingerprint || reviewedCart
-    if (fingerprint(getCart()) === purchased) clearCart()
+    if (fingerprint(getCart()) === purchased) clearCart({ purchased: true })
     details.hidden = true
     review.hidden = true
     complete.hidden = false
-    if (backendEnabled) {
-      const cod = method === 'cod'
-      const free = reviewedQuote.total_paise === 0
-      complete.querySelector('h2').textContent = free || cod ? 'Order placed' : 'Payment confirmed'
-      complete.querySelector('p:not(.commerce-kicker)').textContent = (free ? 'Your order is confirmed. No payment is required. ' : cod ? 'Your cash on delivery order is confirmed. Pay ' + rupees(reviewedQuote.total_paise) + ' when it arrives. ' : 'Your payment is recorded. ') + 'Order reference ' + orderId + '. A confirmation will be emailed to you.'
-      complete.querySelector('.commerce-kicker').textContent = 'PANPOPS ORDER'
-      status.textContent = free ? 'Free order confirmed.' : cod ? 'Cash on delivery order placed.' : 'Payment confirmed.'
-    } else status.textContent = 'Preview complete.'
+    const cod = method === 'cod'
+    const free = reviewedQuote.total_paise === 0
+    complete.querySelector('h2').textContent = free || cod ? 'Order placed' : 'Payment confirmed'
+    complete.querySelector('p:not(.commerce-kicker)').textContent = (free ? 'Your order is confirmed. No payment is required. ' : cod ? 'Your cash on delivery order is confirmed. Pay ' + rupees(reviewedQuote.total_paise) + ' when it arrives. ' : 'Your payment is recorded. ') + 'Order reference ' + orderId + '. A confirmation will be emailed to you.'
+    complete.querySelector('.commerce-kicker').textContent = 'PANPOPS ORDER'
+    status.textContent = free ? 'Free order confirmed.' : cod ? 'Cash on delivery order placed.' : 'Payment confirmed.'
     complete.querySelector('h2').tabIndex = -1
     complete.querySelector('h2').focus({ preventScroll: true })
+    window.dispatchEvent(new CustomEvent('panpops-order-complete', { detail: { preview: false } }))
   }
 
   async function checkPaymentStatus() {
@@ -276,8 +298,13 @@ export function initCheckoutPage(root) {
     }
     const order = await jsonRequest('orders', payload, { headers: { 'X-Idempotency-Key': paymentAttempt.key } })
     paymentAttempt.order = order
+    paymentAttempt.customer = payload.customer
     if (order.amount_paise === 0 && order.status === 'paid') { finish(order.id); return }
-    if (order.payment_method === 'cod') { finish(order.id, 'cod'); return }
+    if (order.payment_method === 'cod') {
+      if (order.status === 'cod_pending' || order.status === 'paid') finish(order.id, 'cod')
+      else throw new Error('Cash on delivery order is awaiting confirmation.')
+      return
+    }
     if (order.status === 'paid') { finish(order.id); return }
 
     const checkout = new window.Razorpay({
@@ -329,6 +356,7 @@ export function initCheckoutPage(root) {
       const quote = await currentQuote(lines)
       if (fingerprint(getCart()) !== fingerprint(lines)) throw new Error('Your cart changed. Please review again.')
       reviewedQuote = quote
+      trackCheckout('add_shipping_info', lines, quote)
       const values = new FormData(form)
       const text = name => String(values.get(name) || '').trim()
       root.querySelector('[data-review-address]').textContent = [
@@ -373,7 +401,11 @@ export function initCheckoutPage(root) {
       return
     }
     if (!getCart().length) { setEmptyState([]); return }
-    if (!backendEnabled) { finish(); return }
+    if (!backendEnabled) { reviewMessage.textContent = 'Checkout is temporarily unavailable.'; return }
+    if (reviewedQuote.total_paise > 0 && !codTracked) {
+      codTracked = paymentMethod() === 'cod'
+      trackCheckout('add_payment_info', reviewedLines, reviewedQuote, { payment_type: paymentMethod() })
+    }
     place.disabled = true
     reviewMessage.textContent = paymentMethod() === 'cod' ? 'Placing your order…' : 'Opening payment…'
     try { await startPayment() }
@@ -389,6 +421,7 @@ export function initCheckoutPage(root) {
 
   window.addEventListener('panpops-cart', async () => {
     if (finished) return
+    codTracked = false
     packingEpoch += 1
     const epoch = packingEpoch
     const lines = getCart()

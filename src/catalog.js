@@ -22,3 +22,15 @@ export const front = product => '/media/products/' + product.id + '-cutout.webp'
 export const back = product => '/media/' + product.id + '-back.webp'
 export const MIN_BOX = 2
 export const MAX_BOX = 6
+
+export const trackingIds = {
+  chataka: 'PP-CHATAKA-50',
+  cream: 'PP-CREAM-50',
+  peri: 'PP-PERI-50',
+  salt: 'PP-SALT-50',
+  'fiery-pure': 'PP-DUO-FIERY',
+  'creamy-chatpata': 'PP-DUO-CREAMY',
+  classic: 'PP-TRIO-CLASSIC',
+  spicy: 'PP-TRIO-SPICY',
+  ultimate: 'PP-ULTIMATE',
+}
