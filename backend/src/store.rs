@@ -267,11 +267,11 @@ pub fn quote_with_coupon(conn: &Connection, items: &[Item], code: &str) -> ApiRe
     let automatic_offer = coupon_code.is_empty() && conn.query_row(
         "SELECT EXISTS(SELECT 1 FROM coupons WHERE code='UNIVERSAL_OFFER' AND active=1 AND min_subtotal_paise<=?1)", [subtotal], |r| r.get::<_,bool>(0))?;
     let (discount, free_delivery) = if automatic_offer {
-        crate::coupons::discount(conn, "UNIVERSAL_OFFER", subtotal)?
+        crate::coupons::scoped_discount(conn, "UNIVERSAL_OFFER", &lines)?
     } else if coupon_code.is_empty() {
         (0, false)
     } else {
-        crate::coupons::discount(conn, &coupon_code, subtotal)?
+        crate::coupons::scoped_discount(conn, &coupon_code, &lines)?
     };
     let delivery = settings(conn)?;
     let shipping = if free_delivery
