@@ -234,3 +234,13 @@ function updateCartCount() {
 window.addEventListener('panpops-cart', updateCartCount)
 window.addEventListener('pageshow', updateCartCount)
 updateCartCount()
+
+const cookieNotice = document.querySelector('[data-cookie-notice]')
+if (cookieNotice && document.body.dataset.page !== 'admin') {
+  try { cookieNotice.hidden = localStorage.getItem('panpops-cookie-accepted') === '1' }
+  catch { cookieNotice.hidden = false }
+  cookieNotice.querySelector('[data-cookie-accept]').addEventListener('click', () => {
+    cookieNotice.hidden = true
+    try { localStorage.setItem('panpops-cookie-accepted', '1') } catch {}
+  })
+}

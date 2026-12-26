@@ -1,6 +1,6 @@
 import { trackingIds, products, combos, productById, front, productUrl, money } from './catalog.js'
 export const ORIGIN = 'https://panvibesonline.com'
-export const publicPaths = ['/', '/shop/', ...products.map(productUrl), ...combos.map(c => '/shop/combos/' + c.id + '/'), '/build-a-box/', '/about/', '/contact/']
+export const publicPaths = ['/', '/shop/', ...products.map(productUrl), ...combos.map(c => '/shop/combos/' + c.id + '/'), '/build-a-box/', '/about/', '/contact/', '/shipping-policy/', '/refund-policy/', '/privacy-policy/', '/terms/']
 export const h1s = {
   chataka: 'Chataka Pataka – Tangy Masala Roasted Makhana', cream: 'Cream & Onion Roasted Makhana', peri: 'Peri Peri Roasted Makhana', salt: 'Himalayan Pink Salt Roasted Makhana',
   'fiery-pure': 'Fiery & Pure Duo – Peri Peri + Pink Salt Makhana', 'creamy-chatpata': 'Creamy Chatpata Duo – Chataka Pataka + Cream & Onion', classic: 'Classic Trio – Cream & Onion, Peri Peri, Pink Salt', spicy: 'Spicy Trio – Chataka Pataka, Peri Peri, Pink Salt', ultimate: 'Ultimate Box – All 4 Roasted Makhana Flavours',
@@ -8,12 +8,12 @@ export const h1s = {
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const scripts = data => JSON.stringify(data).replaceAll('<', '\\u003c')
 export function metadata(page, product) {
-  const titles = {home:'PanPops Roasted Makhana – 4 Flavours, 50 g Pouches', shop:'Buy Roasted Makhana Online – Flavours & Combos | PanPops', box:'Build Your Own Makhana Combo | PanPops', about:'About PanPops – Roasted Makhana by PanVibes', contact:'Contact PanPops – Orders & Support'}
+  const titles = {home:'PanPops Roasted Makhana – 4 Flavours, 50 g Pouches', shop:'Buy Roasted Makhana Online – Flavours & Combos | PanPops', box:'Build Your Own Makhana Combo | PanPops', about:'About PanPops – Roasted Makhana by PanVibes', contact:'Contact PanPops – Orders & Support', shipping:'Shipping Policy | PanPops', refund:'Refund & Returns Policy | PanPops', privacy:'Privacy Policy | PanPops', terms:'Terms & Conditions | PanPops'}
   const descriptions = {
-    shipping: 'Contact PanPops with delivery and shipping questions.',
-    refund: 'Contact PanPops about returns and refund requests.',
-    terms: 'Contact PanPops about the terms for using our store.',
-    privacy: 'Contact PanPops about your personal information and privacy.',
+    shipping: 'PanPops delivery times, shipping charges and prepaid order information across India.',
+    refund: 'Read the PanPops policy for damaged or incorrect products, cancellations and refunds.',
+    terms: 'Terms and conditions for shopping at PanPops, operated by PanVibes Exim Private Limited.',
+    privacy: 'How PanVibes Exim Private Limited collects, uses and protects your information at PanPops.',
     home:`Shop PanPops roasted makhana in Chataka Pataka, Cream & Onion, Peri Peri and Himalayan Pink Salt. 50 g pouches from ${money(Math.min(...products.map(p=>p.price)))}, combos and build-your-own box.`,
     shop:'Compare PanPops roasted makhana flavours, 50 g pouches, two- and three-flavour combos and the four-flavour Ultimate Box.',
     box:'Mix any PanPops flavours in a box of 4 or 6 pouches (minimum 2) and see your total as you go.',

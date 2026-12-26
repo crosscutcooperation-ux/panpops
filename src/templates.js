@@ -1,3 +1,4 @@
+import { policies } from './policies.js'
 import { products, front } from './catalog.js'
 
 import { icon } from './icons.js'
@@ -117,11 +118,9 @@ function contactPage() {
     </section>`
 }
 
-function policyPage(title) {
-  return `<section class="shell brand-page">
-    <h1>${title}</h1>
-    <p class="brand-lede">We’re preparing this page. For questions about your order or our policies, <a class="quiet-link" href="/contact/">contact PanPops</a>.</p>
-  </section>`
+function policyPage(key) {
+  const policy = policies[key]
+  return '<article class="shell brand-page policy-page"><h1>' + policy.title + '</h1>' + policy.html + '</article>'
 }
 
 export function renderPage(page = 'home', product, options = {}) {
@@ -139,16 +138,16 @@ export function renderPage(page = 'home', product, options = {}) {
     register: () => accountPage('register'),
     about: aboutPage,
     contact: contactPage,
-    shipping: () => policyPage('Shipping Policy'),
-    refund: () => policyPage('Refund Policy'),
-    privacy: () => policyPage('Privacy Policy'),
-    terms: () => policyPage('Terms and Conditions'),
+    shipping: () => policyPage('shipping'),
+    refund: () => policyPage('refund'),
+    privacy: () => policyPage('privacy'),
+    terms: () => policyPage('terms'),
     notfound: () => '<section class="shell brand-page"><p class="brand-eyebrow">404</p><h1>Page not found</h1><p class="brand-lede">This page may have moved. Browse our roasted makhana flavours or return home.</p><p class="admin-toolbar"><a class="commerce-button" href="/shop/">Shop flavours</a><a class="quiet-link" href="/">Home</a></p></section>',
   }
   return header(page, options.christmas) + '<main id="main">' + pages[page]() + '</main>' + `
     <footer class="footer"><div class="shell footer-inner">
       <a class="brand" href="/" aria-label="PanPops home">${logo}</a>
-      <p>Roasted makhana. Four ways to crunch.</p>
+      <div><p>Roasted makhana. Four ways to crunch.</p><p class="footer-licence">FSSAI Lic. No. 11525998000895</p></div>
       <nav class="footer-links" aria-label="Footer navigation">
         ${policyLinks}
         <a href="/about/">About us</a>
@@ -156,5 +155,6 @@ export function renderPage(page = 'home', product, options = {}) {
       </nav>
     </div></footer>` +
     (options.christmas ? christmasMascots() : '') + inspectorTemplate() + renderTrolley('arrival', 'cart-train', 'data-cart-train aria-hidden="true" hidden') +
+    '<aside class="cookie-notice" data-cookie-notice aria-label="Cookie notice" hidden><p>We use cookies to improve your experience, analyse site traffic and show you relevant ads. By using our site, you agree to this. Learn more in our <a href="/privacy-policy/">Privacy Policy</a>.</p><button type="button" data-cookie-accept>Accept</button></aside>' +
     '<div class="toast" role="status" aria-live="polite"></div>'
 }

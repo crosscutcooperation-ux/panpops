@@ -11,9 +11,9 @@ const ageControl = () => `
 
 export const policyLinks = `
   <a href="/shipping-policy/">Shipping Policy</a>
-  <a href="/refund-policy/">Refund Policy</a>
+  <a href="/refund-policy/">Refund &amp; Returns</a>
   <a href="/privacy-policy/">Privacy Policy</a>
-  <a href="/terms/">Terms</a>`
+  <a href="/terms/">Terms &amp; Conditions</a>`
 
 const orderPolicies = `<nav class="order-policies" aria-label="Order policies">${policyLinks}</nav>`
 

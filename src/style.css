@@ -230,3 +230,33 @@ body[data-page="combo"] .catalog-section { background:linear-gradient(90deg,var(
   text-underline-offset: 3px;
 }
 .footer .footer-links { justify-content: center; }
+
+.policy-page { max-width: 880px; padding-bottom: 70px; }
+.policy-page h1 { font-size: clamp(2.2rem, 6vw, 4rem); margin-bottom: 18px; }
+.policy-page h2 { font-size: 1.2rem; letter-spacing: -.02em; margin: 28px 0 10px; }
+.policy-page p, .policy-page li { line-height: 1.8; }
+.policy-page p + p { margin-top: 12px; }
+.policy-page ul, .policy-page ol { padding-left: 24px; margin: 12px 0; }
+.policy-page li + li { margin-top: 8px; }
+.policy-page a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.policy-updated { color: var(--muted); margin-bottom: 28px; font-size: .88rem; }
+.footer-licence { font-size: .75rem; margin-top: 6px; }
+.cookie-notice {
+  position: sticky;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 24px;
+  padding: 12px max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom));
+  background: #fff8e9;
+  color: #18362b;
+  border-top: 1px solid #d8c9ad;
+  font-size: .78rem;
+  line-height: 1.5;
+}
+.cookie-notice p { max-width: 920px; }
+.cookie-notice a { text-decoration: underline; }
+.cookie-notice button { flex-shrink: 0; min-height: 44px; padding: 9px 20px; border: 0; border-radius: 5px; background: #18362b; color: #fff8e9; font-weight: 700; }
+@media(max-width:480px) { .cookie-notice { gap: 10px; padding-inline: 14px; font-size: .7rem; } .cookie-notice button { padding-inline: 12px; } }

@@ -25,7 +25,7 @@ for(const product of [...products,...combos]) {
 }
 assert.ok(fs.readFileSync(path.join(root,'robots.txt'),'utf8').includes('Sitemap: https://panvibesonline.com/sitemap.xml'))
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8')
-assert.equal((sitemap.match(/<loc>/g)||[]).length,launched?14:0)
+assert.equal((sitemap.match(/<loc>/g)||[]).length,launched?18:0)
 for(const route of publicPaths) assert.ok(seoHead('home',route,undefined,{indexable:true}).includes('content="index, follow"'))
 const missing=fs.readFileSync(path.join(root,'404.html'),'utf8')
 assert.ok(missing.includes('Page not found'))
