@@ -214,7 +214,7 @@ body[data-theme="christmas"]:is([data-page="product"], [data-page="combo"]) {
   background: radial-gradient(circle, #172d27a6 0 42%, transparent 46%);
   filter: drop-shadow(0 0 5px #f6deb16b);
   transform: translateX(-50%);
-  font: 600 1.35rem/1 system-ui, sans-serif;
+  font: 600 1.8rem/1 system-ui, sans-serif;
   pointer-events: auto;
   transition: scale .18s ease;
 }

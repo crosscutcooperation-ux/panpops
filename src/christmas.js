@@ -16,7 +16,7 @@ export function christmasSnow() {
     const rest = (index * 19 + 4) % 92
     const speed = 7 + index % 8
     const delay = speed * rest / 100
-    return `<i class="snow-drift" style="--snow-x:${x}%;--snow-rest:${rest}%;--snow-size:${2 + index % 4}px;--snow-speed:${speed}s;--snow-delay:-${delay}s;--snow-sway:${index % 2 ? -24 : 29}px"></i>`
+    return `<i class="snow-drift" style="--snow-x:${x}%;--snow-rest:${rest}%;--snow-size:${5 + index % 7}px;--snow-speed:${speed}s;--snow-delay:-${delay}s;--snow-sway:${index % 2 ? -24 : 29}px"></i>`
   }).join('')
   return `<div class="christmas-snow" data-christmas-snow hidden>
     <div class="snowfall" aria-hidden="true">${snow}</div>
