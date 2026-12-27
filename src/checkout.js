@@ -63,7 +63,7 @@ export function initCheckoutPage(root) {
   const couponMessage = root.querySelector('[data-coupon-message]')
   const applyCoupon = root.querySelector('[data-apply-coupon]')
   const removeCoupon = root.querySelector('[data-remove-coupon]')
-  const paymentMethod = () => form.elements.paymentMethod.value
+  const paymentMethod = () => 'razorpay'
   function updatePaymentChoice() {
     const cod = paymentMethod() === 'cod'
     const free = reviewedQuote?.total_paise === 0
@@ -372,7 +372,7 @@ export function initCheckoutPage(root) {
       renderReceipt(lines, quote)
       reviewedCart = fingerprint(lines)
       reviewedLines = lines
-      reviewMessage.textContent = backendEnabled && quote.total_paise > 0 && !gatewayReady && paymentMethod() !== 'cod' ? 'Online payment is unavailable. Cash on delivery is available.' : ''
+      reviewMessage.textContent = backendEnabled && quote.total_paise > 0 && !gatewayReady && paymentMethod() !== 'cod' ? 'Online payment is temporarily unavailable. Please try again later.' : ''
       updatePaymentChoice()
       details.hidden = true
       review.hidden = false

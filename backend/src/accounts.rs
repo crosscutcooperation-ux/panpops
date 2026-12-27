@@ -381,7 +381,7 @@ mod tests {
             router.clone().oneshot(tampered).await.unwrap().status(),
             StatusCode::CONFLICT
         );
-        body["expected_total_paise"] = json!(30600);
+        body["expected_total_paise"] = json!(33600);
         let request = Request::builder()
             .method("POST")
             .uri("/api/orders")
@@ -403,7 +403,7 @@ mod tests {
         .await;
         assert_eq!(history["orders"].as_array().unwrap().len(), 1);
         assert_eq!(history["orders"][0]["items"][0]["id"], "fiery-pure");
-        assert_eq!(history["orders"][0]["amount_paise"], 30600);
+        assert_eq!(history["orders"][0]["amount_paise"], 33600);
         let invalid = Request::builder()
             .method("POST")
             .uri("/api/account/logout")
@@ -913,8 +913,8 @@ mod tests {
             ],
         )
         .unwrap();
-        assert_eq!(combo.total_paise, 29900);
-        assert_eq!(custom.total_paise, 36000);
+        assert_eq!(combo.total_paise, 32900);
+        assert_eq!(custom.total_paise, 39000);
         assert!(
             validate_packages(
                 &[Package {

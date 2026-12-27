@@ -132,7 +132,6 @@ export function initAdminPage(root) {
     renderProducts(products.products)
     settings = delivery
     settingsForm.elements.shipping.value = (settings.shipping_paise / 100).toFixed(2)
-    settingsForm.elements.threshold.value = (settings.free_shipping_min_paise / 100).toFixed(2)
     orderList = orders.orders
     renderOrders()
     connect.hidden = true
@@ -172,20 +171,7 @@ export function initAdminPage(root) {
     finally { button.disabled = false }
   })
 
-  settingsForm.addEventListener('submit', async event => {
-    event.preventDefault()
-    const button = settingsForm.querySelector('button')
-    button.disabled = true
-    try {
-      settings = await jsonRequest('admin/settings', {
-        shipping_paise: Math.round(Number(settingsForm.elements.shipping.value) * 100),
-        free_shipping_min_paise: Math.round(Number(settingsForm.elements.threshold.value) * 100),
-        version: settings.version,
-      }, { method: 'PUT', headers: headers() })
-      message.textContent = 'Delivery settings saved.'
-    } catch (error) { tell(error) }
-    finally { button.disabled = false }
-  })
+  settingsForm.addEventListener('submit', event => event.preventDefault())
   root.querySelector('[data-admin-reload]').addEventListener('click', () => load().then(() => { message.textContent = 'Up to date.' }).catch(tell))
   root.querySelector('[data-admin-lock]').addEventListener('click', () => {
     token = ''

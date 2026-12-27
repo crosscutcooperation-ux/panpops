@@ -149,7 +149,7 @@ mod coupon_tests {
         let discounted = quote_with_coupon(&db, &one, " crunch15 ").unwrap();
         assert_eq!(discounted.coupon_code, "CRUNCH15");
         assert_eq!(discounted.discount_paise, 2700);
-        assert_eq!(discounted.total_paise, 15300);
+        assert_eq!(discounted.total_paise, 18300);
         let large = quote_with_coupon(
             &db,
             &[Item {
@@ -168,7 +168,7 @@ mod coupon_tests {
             quote_with_coupon(&db, &one, "CRUNCH15")
                 .unwrap()
                 .total_paise,
-            20300
+            18300
         );
         db.execute(
             "UPDATE products SET price_paise=10000 WHERE id='chataka'",
@@ -213,8 +213,8 @@ pub fn settings(conn: &Connection) -> ApiResult<Settings> {
         [],
         |row| {
             Ok(Settings {
-                shipping_paise: row.get(0)?,
-                free_shipping_min_paise: row.get(1)?,
+                shipping_paise: 3000,
+                free_shipping_min_paise: 0,
                 version: row.get(2)?,
             })
         },
@@ -273,13 +273,16 @@ pub fn quote_with_coupon(conn: &Connection, items: &[Item], code: &str) -> ApiRe
     } else {
         crate::coupons::scoped_discount(conn, &coupon_code, &lines)?
     };
-    let delivery = settings(conn)?;
-    let shipping = if free_delivery
-        || (delivery.free_shipping_min_paise > 0 && subtotal >= delivery.free_shipping_min_paise)
-    {
+    // Count actual pouches, including repeated combo units. Discounts do not
+    // change the count. Existing free-delivery coupons still waive shipping.
+    let pouch_count: i64 = lines
+        .iter()
+        .map(|line| combo_ids(&line.id).map_or(1, |ids| ids.len() as i64) * line.quantity)
+        .sum();
+    let shipping = if free_delivery || pouch_count >= 3 {
         0
     } else {
-        delivery.shipping_paise
+        3000
     };
     let total = subtotal - discount + shipping;
     if total != 0 && !(100..=2_000_000_000).contains(&total) {

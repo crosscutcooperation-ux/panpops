@@ -237,7 +237,9 @@ pub fn app(state: Arc<AppState>) -> Router {
 }
 
 async fn config(State(state): State<Arc<AppState>>) -> Json<Value> {
-    Json(json!({ "payments_ready": state.config.payments_ready(), "currency": "INR" }))
+    Json(
+        json!({ "payments_ready": state.config.payments_ready(), "currency": "INR", "payment_methods": ["razorpay"], "shipping": {"charge_paise":3000, "free_from_pouches":3} }),
+    )
 }
 
 async fn catalogue(State(state): State<Arc<AppState>>) -> ApiResult<Json<Value>> {
@@ -329,11 +331,9 @@ async fn update_settings(
     Json(body): Json<store::Settings>,
 ) -> ApiResult<Json<store::Settings>> {
     authorize(&headers, &state.config.admin_token)?;
-    if !(0..=1_000_000).contains(&body.shipping_paise)
-        || !(0..=100_000_000).contains(&body.free_shipping_min_paise)
-    {
+    if body.shipping_paise != 3000 || body.free_shipping_min_paise != 0 {
         return Err(AppError::bad(
-            "Delivery values are outside the supported range.",
+            "Delivery is ₹30 for 1–2 pouches and free from 3 pouches. Changes require updating the published policy.",
         ));
     }
     let conn = state.connection()?;
@@ -401,6 +401,7 @@ impl Customer {
             || self.city.len() > 80
             || self.state.is_empty()
             || self.state.len() > 80
+            || self.pincode.starts_with('0')
             || self.pincode.len() != 6
             || !self.pincode.bytes().all(|byte| byte.is_ascii_digit())
             || self.country != "India"
@@ -522,6 +523,11 @@ async fn create_order(
     if !body.over14 {
         return Err(AppError::bad(
             "Confirm that you are over 14 to place your own order.",
+        ));
+    }
+    if body.payment_method == PaymentMethod::Cod {
+        return Err(AppError::bad(
+            "Website orders are prepaid only. Please pay online.",
         ));
     }
     body.customer.validate()?;
@@ -909,7 +915,7 @@ mod tests {
         .await;
         assert_eq!(quote["discount_paise"], 5000);
         for (kind, value, discount, shipping) in [
-            ("percent", 5000, 9000, 2500),
+            ("percent", 5000, 9000, 3000),
             ("free_shipping", 0, 0, 0),
             ("free_order", 0, 18000, 0),
         ] {
@@ -997,108 +1003,28 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cod_places_once_without_gateway_and_can_be_dispatched() {
-        // No gateway credentials or reachable gateway: COD must still succeed.
-        let mut config = settings("http://127.0.0.1:1".into());
-        config.razorpay_key.clear();
-        config.razorpay_secret.clear();
-        config.mail = Some(mail::MailConfig {
-            host: "smtp.example.com".into(),
-            port: 465,
-            username: "sender@example.com".into(),
-            password: "test-only".into(),
-            from: "sender@example.com".into(),
-            admin: "admin@example.com".into(),
-        });
-        let state = Arc::new(AppState::new(config).unwrap());
+    async fn prepaid_rejects_cod_without_creating_order() {
+        let state = Arc::new(AppState::new(settings("http://127.0.0.1:1".into())).unwrap());
         let router = app(state.clone());
-        let body = json!({"items":[{"id":"chataka","quantity":1}],"payment_method":"cod","over14":true,"expected_total_paise":18000,"customer":{"full_name":"COD Shopper","email":"cod@example.com","phone":"9999999999","address":"Test address","address2":"","city":"Mumbai","state":"Maharashtra","pincode":"400001","country":"India"}});
+        let body = json!({"items":[{"id":"chataka","quantity":1}],"payment_method":"cod","over14":true,"expected_total_paise":21000,"customer":{"full_name":"Test Shopper","email":"test@example.com","phone":"9999999999","address":"Test address","address2":"","city":"Mumbai","state":"Maharashtra","pincode":"400001","country":"India"}});
         let key = Uuid::new_v4().to_string();
-        let headers = [("x-idempotency-key", key.as_str())];
-        let (status, order) = call(&router, "POST", "/api/orders", body.clone(), &headers).await;
-        assert_eq!(status, StatusCode::OK, "{order}");
-        assert_eq!(order["payment_method"], "cod");
-        assert_eq!(order["status"], "cod_pending");
-        assert!(order["razorpay_order_id"].is_null());
-        let (_, retry) = call(&router, "POST", "/api/orders", body.clone(), &headers).await;
-        assert_eq!(retry["id"], order["id"]);
+        let (status, _) = call(
+            &router,
+            "POST",
+            "/api/orders",
+            body,
+            &[("x-idempotency-key", &key)],
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(
             state
                 .connection()
                 .unwrap()
                 .query_row("SELECT COUNT(*) FROM orders", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
-            1
+            0
         );
-        let mut changed = body.clone();
-        changed["payment_method"] = json!("razorpay");
-        assert_ne!(
-            call(&router, "POST", "/api/orders", changed, &headers)
-                .await
-                .0,
-            StatusCode::OK
-        );
-        let mut tampered = body;
-        tampered["expected_total_paise"] = json!(100);
-        let other_key = Uuid::new_v4().to_string();
-        assert_eq!(
-            call(
-                &router,
-                "POST",
-                "/api/orders",
-                tampered,
-                &[("x-idempotency-key", &other_key)]
-            )
-            .await
-            .0,
-            StatusCode::CONFLICT
-        );
-        let auth = [(
-            "authorization",
-            "Bearer a-test-admin-token-with-32-characters",
-        )];
-        let (_, list) = call(&router, "GET", "/api/admin/orders", json!({}), &auth).await;
-        assert_eq!(list["orders"][0]["payment_method"], "cod");
-        {
-            let db = state.connection().unwrap();
-            assert_eq!(
-                db.query_row(
-                    "SELECT COUNT(*) FROM email_outbox WHERE kind='order_customer'",
-                    [],
-                    |r| r.get::<_, i64>(0)
-                )
-                .unwrap(),
-                1
-            );
-            let email: String = db
-                .query_row("SELECT body FROM email_outbox", [], |r| r.get(0))
-                .unwrap();
-            assert!(email.contains("Cash on delivery"));
-            assert!(email.contains("Chataka Pataka"));
-            assert_eq!(
-                db.query_row(
-                    "SELECT recipient FROM email_outbox WHERE kind='order_admin'",
-                    [],
-                    |r| r.get::<_, String>(0)
-                )
-                .unwrap(),
-                "admin@example.com"
-            );
-        }
-        let path = format!("/api/admin/orders/{}", order["id"].as_str().unwrap());
-        for (version, stage) in ["processing", "out_for_delivery", "delivered"]
-            .into_iter()
-            .enumerate()
-        {
-            let (status, data) = call(&router,"PUT",&path,json!({"status":stage,"tracking":"COD-TRACK","version":version,"cod_collected":stage=="delivered"}),&auth).await;
-            assert_eq!(status, StatusCode::OK, "{data}");
-        }
-        let stored =
-            store::order_by_id(&state.connection().unwrap(), order["id"].as_str().unwrap())
-                .unwrap()
-                .unwrap();
-        assert_eq!(stored.status, "paid");
-        assert!(stored.payment_id.is_none());
     }
 
     fn signature(secret: &str, bytes: &[u8]) -> String {
@@ -1472,7 +1398,7 @@ mod tests {
             )
             .await
             .0,
-            StatusCode::OK
+            StatusCode::BAD_REQUEST
         );
         let (_, single) = call(
             &router,
@@ -1482,7 +1408,7 @@ mod tests {
             &[],
         )
         .await;
-        assert_eq!(single["shipping_paise"], 4900);
+        assert_eq!(single["shipping_paise"], 3000);
         let (_, multiple) = call(
             &router,
             "POST",

@@ -94,11 +94,11 @@ export function checkoutPage() {
                   ${billingField('Apartment, building, etc. (optional)', 'address2', 'maxlength="100" autocomplete="address-line2"', 'full-width')}
                   ${billingField('City', 'city', 'required maxlength="80" autocomplete="address-level2"')}
                   ${billingField('State', 'state', 'required maxlength="80" autocomplete="address-level1"')}
-                  ${billingField('PIN code', 'pincode', 'inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autocomplete="postal-code" title="Enter a 6-digit PIN code"')}
+                  ${billingField('PIN code', 'pincode', 'inputmode="numeric" pattern="[1-9][0-9]{5}" minlength="6" maxlength="6" required autocomplete="postal-code" title="Enter a 6-digit PIN code"')}
                   <label class="form-field"><span>Country</span><select name="country" autocomplete="country-name"><option>India</option></select></label>
                 </div>
                 <div class="coupon-field"><label class="form-field"><span>Coupon code</span><input name="coupon" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Enter coupon code" data-coupon-input></label><button class="quiet-control" type="button" data-apply-coupon>Apply</button><button class="quiet-control" type="button" data-remove-coupon hidden>Remove</button><p role="status" data-coupon-message></p></div>
-                <fieldset class="payment-options"><legend>Payment method</legend><label><input type="radio" name="paymentMethod" value="razorpay" checked><span>Pay online<small>Secure checkout with Razorpay</small></span></label><label><input type="radio" name="paymentMethod" value="cod"><span>Cash on delivery<small>Place your order now. Pay when it arrives.</small></span></label></fieldset>
+                <fieldset class="payment-options"><legend>Payment method</legend><label><input type="radio" name="paymentMethod" value="razorpay" checked><span>Pay online<small>Secure checkout with Razorpay</small></span></label></fieldset>
                 ${ageControl()}
                 <p class="form-message" data-checkout-message role="status"></p>
                 <button class="commerce-button" type="submit">Review order</button>
@@ -184,9 +184,8 @@ export function adminPage() {
         </div>
         <form class="admin-settings" data-admin-settings method="post">
           <h2>Delivery</h2>
-          <label class="form-field"><span>Delivery charge (₹)</span><input name="shipping" type="number" step=".01" min="0" max="10000" required></label>
-          <label class="form-field"><span>Free delivery from (₹, 0 disables)</span><input name="threshold" type="number" step=".01" min="0" max="1000000" required></label>
-          <button class="commerce-button" type="submit">Save delivery</button>
+          <label class="form-field"><span>Delivery charge (₹)</span><input name="shipping" type="number" step=".01" min="0" max="10000" readonly required></label>
+          <p>Prepaid only. ₹30 delivery for 1–2 pouches; free from 3 pouches, including combos and custom mixes. Delivery terms must match the published shipping policy.</p>
         </form>
         <section class="coupon-admin"><h2>Coupon codes</h2><p>Create an offer, or choose Edit beside an existing code. Disable a code to stop new uses.</p>
         <form class="admin-settings" data-admin-coupon>

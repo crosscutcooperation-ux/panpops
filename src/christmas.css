@@ -507,7 +507,8 @@ html:has(.snow-game-dialog[open]) { overflow: hidden; }
   [data-jump][data-sad] [data-close-snow] { animation: santa-switch 230ms ease-out; }
 }
 @keyframes santa-grip {
-  0% { transform: translateY(105%) scale(.8); }
+  0% { transform: translateY(115%) scale(.65); }
+  26% { transform: translateY(-10%) scale(1.09) rotate(-3deg); }
   40% { transform: scale(1.06); }
   51%, 73% { transform: skewX(-2deg) scale(1.02,.98); }
   62%, 84% { transform: skewX(2deg) scale(1.02); }

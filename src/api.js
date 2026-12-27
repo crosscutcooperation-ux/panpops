@@ -51,5 +51,7 @@ export async function quoteCart(lines, couponCode = '') {
   if (backendEnabled) return jsonRequest('quote', { items: orderItems(lines), coupon_code: couponCode })
   if (couponCode) throw new Error('Connect the storefront server to validate a coupon.')
   const subtotal = lines.reduce((sum, line) => sum + (line.type === 'combo' ? Math.round(comboById[line.comboId].price * 100) : line.ids.reduce((value, id) => value + Math.round(productById[id].price * 100), 0)) * line.quantity, 0)
-  return { subtotal_paise: subtotal, discount_paise: 0, coupon_code: '', shipping_paise: 0, total_paise: subtotal, currency: 'INR' }
+  const pouches = lines.reduce((count, line) => count + (line.type === 'combo' ? comboById[line.comboId].ids.length : line.ids.length) * line.quantity, 0)
+  const shipping = pouches >= 3 ? 0 : 3000
+  return { subtotal_paise: subtotal, discount_paise: 0, coupon_code: '', shipping_paise: shipping, total_paise: subtotal + shipping, currency: 'INR' }
 }

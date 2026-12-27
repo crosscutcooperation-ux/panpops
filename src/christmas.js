@@ -156,7 +156,6 @@ export function initChristmas() {
   })
   function invite() {
     if (document.querySelector('dialog[open]')) return
-    try { sessionStorage.setItem('panpops-snow-invited', '1') } catch {}
     dialog.showModal()
     if (motion.matches || scene.closest('[data-hero-paused]')) return
     dialog.setAttribute('data-jump', '')
@@ -185,11 +184,7 @@ export function initChristmas() {
       no.hidden = true
       startTimer = setTimeout(start, 2400)
     })
-    no.addEventListener('click', () => {
-      if (dialog.hasAttribute('data-sad')) return dialog.close()
-      dialog.setAttribute('data-sad', '')
-      no.textContent = 'Really no?'
-    })
+    no.addEventListener('click', () => dialog.close())
     dialog.querySelector('[data-dismiss-snow]').addEventListener('click', () => dialog.close())
     dialog.addEventListener('close', () => {
       clearTimeout(startTimer)
@@ -201,12 +196,7 @@ export function initChristmas() {
       no.hidden = false
       no.textContent = 'No, thanks'
     })
-    const invitation = setTimeout(() => {
-      if (document.hidden || saved.size) return
-      try { if (sessionStorage.getItem('panpops-snow-invited')) return } catch {}
-      invite()
-    }, 3000)
-    gameButton.addEventListener('click', () => clearTimeout(invitation), { once: true })
+
   }
   let resetReaction
   let moving = []
